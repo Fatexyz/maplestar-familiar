@@ -3120,7 +3120,7 @@ function rotationTime(c,attack,reference,f){
  if(!f.health)return '請先填首領本體總血量'
  const result=simulateIdeal(c,attack,reference,f)
  if(!result)return '請先填施放秒數，並確認配裝已有可計算的傷害'
- return result.complete?fmt(result.time,2)+' 秒':'目前技能組合無法在 600 秒內擊殺'
+ return result.complete?fmt(result.time,2)+' 秒':'約 '+fmt(result.time*f.health/result.damage/60,1)+' 分（超過模擬區間，按平均傷害推估）'
 }
 function rotationAmount(v){
  if(v>=1)return fmt(v,3)+' 億'
@@ -3137,7 +3137,8 @@ function rotationTimeline(c,attack,reference,f){
  note('把 BOSS 視為木樁，自身技能銜接完美。依每次施放秒數、冷卻與單體傷害排程。')+
  '<div class="replayControls"><input id="replayAt" type="range" min="0" max="'+total+'" step=".01" value="0" aria-label="回放時間"><b id="replayClock">0 秒</b></div>'+
  '<div class="replayEvents">'+visible.map((e,i)=>'<div class="replayEvent" data-event="'+i+'"><time>'+fmt(e.start,2)+'s</time>'+skillArt(e.id)+'<b>'+esc(e.name)+'</b><span>+'+fmt(e.damage,4)+' 億</span><small>累計 '+fmt(e.total,3)+' 億</small></div>').join('')+'</div>'+
- (events.length>visible.length?note('顯示前 '+visible.length+' 次施放，完整模擬 '+events.length+' 次。'):'')+
+ (events.length>visible.length?note('顯示前 '+visible.length+' 次施放，已模擬 '+events.length+' 次。'):'')+
+ (!result.complete?note('時間軸只模擬前 '+fmt(total,1)+' 秒；超出部分的擊殺時間按這段期間的平均傷害推估。'):'')+
  '</section>'
 }
 function replayAt(time){
