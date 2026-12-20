@@ -386,6 +386,12 @@ button .nativeUI,button .bossArt{vertical-align:middle}
 .rotationRow{grid-template-columns:minmax(0,2fr) minmax(68px,.7fr) minmax(82px,.8fr) 70px 32px}.rotationRow small{font-size:11px;color:#617872;white-space:nowrap}.replayPanel{margin:14px 0;padding:15px;border:1px solid #d8e6e0;border-radius:12px}.replayControls{display:flex;gap:10px;align-items:center}.replayControls input{flex:1;min-width:0}.replayEvents{max-height:360px;overflow:auto;margin-top:12px}.replayEvent{display:grid;grid-template-columns:64px 28px minmax(0,1fr) 100px 120px;gap:8px;align-items:center;padding:7px;border-bottom:1px solid #e5ece9;color:#60716c;font-size:12px}.replayEvent.played{background:#ecf7f0;color:#164f3e}.replayEvent .skillSprite{width:26px;height:26px}.replayEvent b{overflow-wrap:anywhere}.replayEvent small{text-align:right}.replayPanel .sub{line-height:1.6}@media(max-width:780px){.rotationRow{grid-template-columns:minmax(0,1fr) minmax(72px,.5fr) 30px}.rotationRow select:first-child{grid-column:1/-1}.rotationRow small{grid-column:1/3}.replayEvent{grid-template-columns:48px 25px minmax(0,1fr) 72px}.replayEvent small{grid-column:3/5;text-align:left}.replayEvent span{text-align:right}}
 
 .rotationPanel{min-width:0}.rotationPanel>.between{display:flex;flex-wrap:wrap;gap:8px}.rotationRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;margin:9px 0;border:1px solid #dce8e2;border-radius:10px;background:#fff}.rotationRow label{display:block;min-width:0;font-size:12px;color:#526d63}.rotationRow label>span{display:block;margin-bottom:4px}.rotationRow .rotationSkill{grid-column:1/-1}.rotationRow select,.rotationRow .unit{width:100%;min-width:0}.rotationRow small{align-self:center;white-space:normal}.rotationRow .icobtn{justify-self:end;align-self:center}.replayPanel{min-width:0}.replayControls{flex-wrap:wrap}.replayEvents{min-width:0}.replayEvent{grid-template-columns:60px 28px minmax(0,1fr) 85px 100px}.replayEvent>*{min-width:0}@media(max-width:780px){.rotationRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rotationRow .rotationSkill{grid-column:1/-1}.rotationRow small{grid-column:auto}.replayEvent{grid-template-columns:46px 25px minmax(0,1fr) 65px}.replayEvent small{grid-column:3/5}.replayEvent span{font-size:11px}}@media(max-width:380px){.replayEvent{grid-template-columns:42px 24px minmax(0,1fr)}.replayEvent span{grid-column:3}.replayEvent small{grid-column:3}.idealValues{grid-template-columns:1fr}}
+
+.ocrLoading{text-align:center;padding:20px}.ocrLoading img{display:block;max-width:100%;max-height:48vh;object-fit:contain;margin:0 auto 16px;border-radius:12px}.ocrLayout{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr);gap:20px;margin:14px 0}.ocrImage{min-width:0;text-align:center;background:#eff4f2;border-radius:14px;padding:12px}.ocrImage img{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:auto}.ocrFields{min-width:0}.ocrFields select{width:100%;margin-top:8px}.ocrFields .title3{margin:18px 0 8px}.ocrRows{display:grid;gap:5px}.ocrRow{display:grid;grid-template-columns:24px minmax(100px,1fr) 65px 86px 55px;align-items:center;gap:7px;border:1px solid #e1e9e5;border-radius:9px;padding:7px;font-size:12px}.ocrRow.potential{grid-template-columns:24px 85px minmax(90px,1fr) 80px;}.ocrRow input[type=number],.ocrRow select{width:100%;min-width:0;margin:0}.ocrRow .ocrLabel{font-weight:700;min-width:0}.ocrRow .ocrLabel em{display:block;font-style:normal;color:#b76c16;font-size:11px}.ocrRow .ocrDb,.ocrRow .ocrDelta{color:#64766e}.ocrRow .ocrRaw{grid-column:3/-1;font-size:11px;color:#718078;overflow-wrap:anywhere}.ocrText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#f3f6f4;padding:10px;border-radius:9px;font-size:12px}@media(max-width:780px){.ocrLayout{grid-template-columns:1fr}.ocrImage img{max-height:34vh}.ocrRow{grid-template-columns:24px minmax(80px,1fr) 66px 78px}.ocrRow .ocrDelta{grid-column:4}.ocrRow.potential{grid-template-columns:24px minmax(76px,1fr) minmax(90px,1fr) 70px}}@media(max-width:400px){.ocrRow{grid-template-columns:24px minmax(70px,1fr) 72px}.ocrRow .ocrDb{grid-column:2}.ocrRow input[type=number]{grid-column:3;grid-row:1/3}.ocrRow .ocrDelta{grid-column:3}.ocrRow.potential{grid-template-columns:24px minmax(75px,1fr) 70px}.ocrRow.potential select{grid-column:2}.ocrRow.potential input[type=number]{grid-column:3;grid-row:1/3}.ocrRow .ocrRaw{grid-column:2/-1}}
+
+.bestList{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}.bestLine{min-width:0;padding:12px;border:1px solid #dce8e2;border-radius:10px;background:#fff}.bestLine b{display:block;overflow-wrap:anywhere}.bestLine .sub{margin:7px 0}.bestLine .hint{display:block;color:#667b71}.bestTotal{padding:12px 14px;border-radius:10px;background:#eaf5ef}.bestTotal .sub{margin:6px 0 0}.bestTotal b{color:#205d4c}@media(max-width:550px){.bestList{grid-template-columns:1fr}}
+
+.rosterPanel{margin:15px 0;padding:16px;border:1px solid #d8e6df;border-radius:14px;background:#f8fcfa}.rosterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}.rosterGrid select{width:100%}.rosterBuffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}.rosterBuffs>div{min-width:0;padding:9px 11px;border:1px solid #dce8e2;border-radius:10px;background:#fff}.rosterBuffs b{display:block}.rosterBuffs .sub{margin:5px 0}.rosterBuffs .hint{display:block;color:#6a7f75}@media(max-width:550px){.rosterPanel{padding:11px}.rosterGrid,.rosterBuffs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -750,6 +756,8 @@ function prepareBuild(c){
  refreshMissingEquipment(c)
  c.round="cache"
  prepareScenes(c)
+ c.partyJobs=Array.from({length:5},(_,i)=>Number(c.partyJobs?.[i])||0)
+ ensureDefaultBuffs(c)
  if(!c.separated){
   if(c.mode==='panel'&&(c.equipmentDemo||c.inventory?.length||c.teams.some(t=>Object.keys(t.gear).length))){
    c.other=standalonePanel(c,c.base)
@@ -806,16 +814,90 @@ const buffGroup=(skill,id)=>{
  if(['會心之眼','銳利之眼'].includes(skill.name))return 'sharp-eyes'
  if(['天使祝福','進階祝福'].includes(skill.name))return 'angel'
  if(skill.name==='英雄的回響')return 'echo'
+ if(/光環/.test(skill.name)&&/光環內|光環範圍內/.test(skill.desc||''))return 'aura'
+ if(/合金盔甲/.test(skill.name))return 'mech-armor'
+ if(/拔刀術/.test(skill.name))return 'hayato-batto'
+ if(/劍刃之壁：/.test(skill.name))return 'kaiser-wall'
  return skill.name
 }
 function buffRecord(kind){
  const id=kind?.slice(1),skill=Object.hasOwn(activeIndex,id)&&activeIndex[id]
  if(!skill||!['n','s'].includes(kind[0]))return null
- const stolen=kind[0]==='s',data=stolen?skill.steal:skill
- if(!data)return null
+ const stolen=kind[0]==='s',source=stolen?skill.steal:skill
+ if(!source)return null
+ const stack=stolen&&id==='1111002'?15:!stolen&&['1111002','11111001'].includes(id)?25:0
+ const data=stack?{...source,fx:{dmg:stack},desc:(source.desc||'').replace(/[。；\s]+$/,'')+'；預設以五層計算，實際層數可修改。'}:source
  return {id,kind,skill,stolen,data,family:buffGroup(skill,id),name:skill.name+(stolen?' · 幻影竊取':'')+' Lv.'+skill.max}
 }
 const allBuffOptions=Object.keys(activeIndex).flatMap(id=>[buffRecord('n'+id),buffRecord('s'+id)].filter(Boolean))
+function buffStrength(c,row){
+ const fx=row.data.fx||{},attack=c.power==='mad'?'mRate':'pRate',flat=c.power
+ return (fx[attack]||0)*8+(fx[flat]||0)*.8+(fx.dmg||0)*5+(fx.boss||0)*5+
+  (fx.final||0)*6+(fx.ied||0)*4+(fx.crit||0)*2+(fx.hi||0)+(fx.lo||0)+
+  (fx[c.attr+'P']||0)*1.5+(fx.mw||0)*.8+(fx.debuff||0)*3+
+  Object.keys(fx).length*.01
+}
+function chooseBuffs(c,rows){
+ const best=new Map()
+ for(const row of rows){
+  const group=row.family||row.kind,old=best.get(group)
+  if(!old||buffStrength(c,row)>buffStrength(c,old))best.set(group,row)
+ }
+ return [...best.values()].sort((a,b)=>+a.id-+b.id)
+}
+function ownBuffDefaults(c){
+ const sustainedToggle=new Set(['2121009','2221009','2321010','5221006','32001003','32101003','32120000','32120001','33001001','35001002','35120000','41001001','41110008','60001216','60001217'])
+ const own=allBuffOptions.filter(row=>!row.stolen&&row.skill.jobs.includes(jobno(c))&&
+  (row.data.seconds>=60&&(Object.keys(row.data.fx||{}).length||/提升本職武器或施法的攻擊速度/.test(row.data.desc||''))||sustainedToggle.has(row.id)))
+ if(jobno(c)===2412)for(const key of ['s1101006','s1111002']){
+  const row=buffRecord(key);if(row)own.push(row)
+ }
+ return chooseBuffs(c,own)
+}
+function ensureDefaultBuffs(c){
+ if(c.buffDefaultsVersion>=2)return
+ for(const mode of ['solo','team']){
+  const list=c.buffs[mode]
+  for(const row of ownBuffDefaults(c)){
+   const previous=list.find(b=>b.kind===row.kind)
+   if(previous){if(row.kind==='s1111002'&&!previous.fx.length)previous.fx=[['dmg',15]];continue}
+   if(list.some(b=>b.on&&sceneGroup(b)===row.family))continue
+   const next=newEffect(row);next.origin='ownDefault';list.push(next)
+  }
+ }
+ c.buffDefaultsVersion=2
+}
+function rosterRows(c){
+ const selected=new Set((c.partyJobs||[]).filter(Boolean))
+ const rows=allBuffOptions.filter(row=>!row.stolen&&row.skill.party&&
+  row.skill.jobs.some(job=>selected.has(job))&&Object.keys(row.data.fx||{}).length)
+ return chooseBuffs(c,rows)
+}
+function renderRosterPreview(){
+ const el=$('rosterPreview'),c=current();if(!el||!c)return
+ const rows=rosterRows(c)
+ el.innerHTML=rows.length?div('rosterBuffs',rows.map(row=>
+  '<div><b>'+esc(row.skill.name)+'</b>'+note(esc(infoStats(row.data.fx)))+
+  smallnote('來自：'+esc(jobs.find(j=>j[3]===row.skill.jobs.find(job=>c.partyJobs.includes(job)))?.[0]||buffJobNames(row)))+'</div>').join('')):
+  note('先選擇隊員職業，這裡會列出可套用的隊伍增益。')
+}
+function rosterPanel(c){
+ c.partyJobs??=[0,0,0,0,0]
+ const options=[['0','選擇職業'],...jobs.filter(j=>j[3]&&j[3]!==jobno(c)).map(j=>[String(j[3]),j[0]])]
+ return '<section class="rosterPanel">'+div('between',secName('隊伍成員職業')+B('rosterApply','套用隊伍增益','ok','btn'))+
+ note('最多填五位隊員。按技能表滿級列出會影響隊友或目標的效果；同類技能優先取攻擊數值較高的一種。未學或沒有施放的技能可在套用後停用。')+
+ div('rosterGrid',Array.from({length:5},(_,i)=>field('隊員 '+(i+1),select('data-roster-slot="'+i+'"','隊員 '+(i+1)+' 職業',options,String(c.partyJobs[i]||0)))).join(''))+
+ '<div id="rosterPreview"></div></section>'
+}
+function applyRosterBuffs(){
+ const c=current(),list=c.buffs.team.filter(b=>b.origin!=='roster')
+ const rows=rosterRows(c)
+ for(const row of rows){
+  const next=newEffect(row);next.origin='roster';next.fromJob=row.skill.jobs.find(job=>c.partyJobs.includes(job))||0
+  deactivateOverlap(list,next);list.push(next)
+ }
+ c.buffs.team=list;save();buffPage();toast('已套用 '+rows.length+' 項隊伍增益')
+}
 function availableBuff(c,row,mode=c.scene){
  if(row.stolen)return jobno(c)===2412
  return row.skill.jobs.includes(jobno(c))||mode==='team'&&row.skill.party
@@ -1795,7 +1877,7 @@ function buffPage(){
   const text=record?record.name:b.name
   return '<article class="fxItem '+(on?'fxOn':'')+'">'+div('between',div('row',button('buffToggle','',on?'啟用中':'已停用','fxToggle','aria-pressed="'+on+'" data-id="'+i+'"')+
   (b.kind==='custom'?nameInput(prefix+'.name',b.name,'增益名稱','自訂增益名稱 '+(i+1)):skillArt(record?.id)+'<b>'+esc(text)+'</b>'))+mini('removeBuff','minus','移除 '+(text||'自訂增益'),'data-id="'+i+'"','danger'))+
-  (record?note(esc(buffJobNames(record))+(record.data.seconds?'　·　'+fmt(record.data.seconds,2)+' 秒':'')+(record.data.desc?'　·　'+esc(record.data.desc):'')):'')+
+  (record?note(esc(b.fromJob?jobs.find(j=>j[3]===b.fromJob)?.[0]||buffJobNames(record):buffJobNames(record))+(record.data.seconds?'　·　'+fmt(record.data.seconds,2)+' 秒':'')+(record.data.desc?'　·　'+esc(record.data.desc):'')):'')+
   div('buffFields',b.fx.map(([key,v],j)=>b.kind==='custom'?div('customBuffLine',V(prefix+'.fx.'+j+'.0','自訂加成 '+(i+1),options(sceneKeys.filter(k=>k!=='mw')),key)+num(prefix+'.fx.'+j+'.1',v,'自訂數值 '+(i+1),unit(key),key==='debuff'||key==='ied'?100:1e7,{only:true})):
    num(prefix+'.fx.'+j+'.1',v,K[key],unit(key),['debuff','ied','mw'].includes(key)?100:1e7)).join(''))+'</article>'
  }).join('')
@@ -1806,7 +1888,8 @@ function buffPage(){
  $('special').innerHTML=head('star','戰鬥增益',B('nav','返回配裝','back','btn','calc'))+
  div('fxMode',segments(scenarioPairs,c.scene,'mode')+note(mode==='team'?'可查全部職業。僅限其他職業本人的效果不能套用。':'只列本職可用的技能。幻影另外列出可竊取的版本。'))+
  '<div id="buffSummary"></div>'+
- (c.mode==='gear'?skillSummary(c):note('面板模式已包含角色常駐被動。只加入面板尚未計入的增益。'))+
+ (c.mode==='gear'?skillSummary(c):note('面板模式已包含角色常駐被動。如果面板數字也包含下方的主動增益，請停用重複項目。'))+
+ (mode==='team'?rosterPanel(c):'')+
  '<div class="fxPageGrid">'+div('fxTemplates',div('between',secName('技能圖鑑')+B('addBuff','自訂增益','add','btn','custom'))+
  div('findSkill',txtinput('id="searchBuff" type="search"',optionFilter.q,'搜尋技能、職業或加成，例如 會心之眼','搜尋戰鬥增益')+
  select('id="buffJob"','增益職業',jobOptions,optionFilter.job)+select('id="buffKind"','增益來源',groupOptions,optionFilter.kind))+
@@ -1815,7 +1898,7 @@ function buffPage(){
  (hasMw?mapleExplanation(c):'')+
  (rows||div('blank','從技能圖鑑加入技能，或自訂一項加成。'))+
  note('套用後可修改實際數值。同名技能、同類勇者祝福與不同版本的會心之眼均取其中一項。降魔咒只作用於目標。無面板數值的技能僅記錄狀態，不會被算成額外傷害。'))+'</div>'
- renderBuffChoices();liveBuffs()
+ renderBuffChoices();if(mode==='team')renderRosterPreview();liveBuffs()
 }
 function mapleExplanation(c){
  const ap=pureAP(c)
@@ -2352,7 +2435,8 @@ function equipmentFinder(slot='',query=''){
  if(current().mode!=='gear')return
  tmp={kind:'equip',slot,q:query,limit:40,known:false}
  modalAction='finder'
- modal('新增裝備到背包',div('between bagHeader',div('row',chips(jobno(current())?jobs[current().job][0]:'所有職業')+note('依需求等級由高到低排列'))+B('bagBack','返回背包','back','textbtn'))+div('finderbar',txtinput('id="searchDb" type="search"',query,'搜尋裝備、拼音或系列','搜尋裝備')+select('id="eqType"','部位篩選',[['','所有部位'],...Object.entries(slots).filter(([k])=>isSlotShown(current(),k))],slot))+
+ modal('新增裝備到背包',div('between bagHeader',div('row',chips(jobno(current())?jobs[current().job][0]:'所有職業')+note('依需求等級由高到低排列'))+div('row',B('ocrChoose','從截圖匯入','clipboard','btn')+B('bagBack','返回背包','back','textbtn')))+
+ '<input id="ocrFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+div('finderbar',txtinput('id="searchDb" type="search"',query,'搜尋裝備、拼音或系列','搜尋裝備')+select('id="eqType"','部位篩選',[['','所有部位'],...Object.entries(slots).filter(([k])=>isSlotShown(current(),k))],slot))+
  '<div class="finderChoices">'+
  '<label class="knownFilter"><input type="checkbox" id="knownOnly" aria-label="只看可自動帶入數值的項目">只看可帶入數值</label><div id="finding" role="status"></div></div><div id="matches" class="matches"></div>',true)
  findResults();$('searchDb').focus()
@@ -2653,11 +2737,45 @@ function scoreForBoss(c,team,ctx){
  const stats=calcStats(c,team)
  return derive(c,stats.x,panelSubtract(c,team,ctx.a),ctx.foe,ctx.rf).value
 }
+function petCandidateTeam(t,pets){
+ const gear={...t.gear}
+ for(let i=0;i<3;i++)if(t.pets[i]!==pets[i])delete gear['pet'+(i+1)]
+ return {...t,pets,gear}
+}
+function bestDetails(type,values,c,t){
+ const rows=[],total={}
+ if(type==='fam'){
+  const names=['主戰','輔助一','輔助二']
+  values.forEach((id,i)=>{
+   const card=c.cards.find(x=>x.id===id)
+   if(!card)return
+   const passive=famRules.passives[card.fid]||{},potential=linesStats(card.lines)
+   const single=[null,null,null];single[i]=id
+   const counted=familiarBreakdown(c,{...t,mode:'pets',picks:single}).total
+   rows.push([''+names[i]+' · '+cardName(card,c),
+    '固定 '+(infoStats(passive)||'無')+'；潛能 '+(infoStats(potential)||'無'),
+    '單卡折算 '+(infoStats(counted)||'無')])
+  })
+  Object.assign(total,familiarBreakdown(c,{...t,mode:'pets',picks:values}).total)
+ }else if(type==='pet'){
+  values.forEach((id,i)=>{
+   if(!id)return
+   const fx=petsFx[id]||{}
+   rows.push(['第 '+(i+1)+' 隻 · '+petName(id),infoStats(fx)||'未收錄傷害加成',t.pets[i]===id&&t.gear['pet'+(i+1)]?'原欄寵物裝備保留':'更換寵物時，該欄裝備卸下'])
+  })
+  Object.assign(total,totalPetEffects({pets:values}))
+ }else{
+  values.forEach(([i,l])=>{
+   const fx=t.linkMods?.[i]||linkFx(i,l)
+   rows.push([links[i][0]+' Lv.'+l,infoStats(fx)||'沒有直接傷害屬性',jobLinks[i]])
+   sum(total,fx)
+  })
+ }
+ return div('bestList',rows.map(([name,fx,detail])=>div('bestLine','<b>'+esc(name)+'</b>'+note(esc(fx))+smallnote(esc(detail)))).join(''))+
+  div('bestTotal','<b>這組合計</b>'+note(esc(infoStats(total)||'沒有可計入的屬性')))
+}
 function bestResult(type,values,score,ctx){
  const c=current(),t=curTeam()
- const labels=type==='fam'?values.map(id=>c.cards.find(x=>x.id===id)).filter(Boolean).map(card=>cardName(card,c)):
-  type==='pet'?values.filter(Boolean).map(petName):
-  values.map(([i,l])=>links[i][0]+' Lv.'+l)
  bestPending={type,values:clone(values),role:c.id,team:t.id}
  const delta=rel(score,ctx.active.value)
  const noteText=delta==null?'原配裝無法造成傷害，請先核對無視防禦。':
@@ -2665,9 +2783,9 @@ function bestResult(type,values,score,ctx){
  modalAction='bestAuto'
  modal('最佳搭配 · '+({fam:'萌獸',pet:'寵物',link:'傳授'}[type]),
   note('目標 '+esc(chiefs[c.bossIndex][0])+' · '+(c.scene==='team'?'組隊':'單人')+' · 單體傷害')+
-  div('familiarSummary',secName(labels.map(esc).join(' ／ ')||'沒有可選項目')+note(noteText))+
-  note(type==='link'?'未選用的傳授按 Lv.5 比較，已選用的沿用目前等級。':'只從背包中的項目挑選，套用前不更動目前配裝。')+
-  div('bottom',B('close','取消','','btn')+B('applyBest','套用最佳搭配','ok','btn primary')))
+  div('familiarSummary',secName(noteText)+bestDetails(type,values,c,t))+
+  note(type==='link'?'未選用的傳授按 Lv.5 比較，已選用的沿用目前等級。':type==='fam'?'主戰全額、輔助各 '+famRules.rate+'%；整組合計已按同詞條規則計算。':'只從寵物背包挑選；換寵物時原欄裝備會卸下。')+
+  div('bottom',B('close','取消','','btn')+B('applyBest','套用最佳搭配','ok','btn primary')),true)
 }
 async function bestFamiliar(){
  const c=current(),t=curTeam(),owned=c.cards.filter(p=>p.fid&&F.has(p.fid))
@@ -2696,7 +2814,7 @@ function bestPets(){
  for(const a of slots)for(const b of slots)for(const d of slots){
   const pets=[a,b,d]
   if(new Set(pets.filter(Boolean)).size!==pets.filter(Boolean).length||!a)continue
-  const score=scoreForBoss(c,{...t,pets},ctx)
+  const score=scoreForBoss(c,petCandidateTeam(t,pets),ctx)
   if(score>best){best=score;winner=pets}
  }
  if(winner)bestResult('pet',winner,best,ctx)
@@ -3182,12 +3300,12 @@ function bossPage(){
 }
 function help(){
  $('help').innerHTML=head('book','配裝計算說明',B('nav','返回配裝','back','btn','calc'))+
- '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。</p>'+
+ '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。新增裝備時可從截圖匯入：資料庫固定提供基礎屬性，圖片只辨識強化後實際值及潛能，核對後才加入背包。</p>'+
  '<h3>面板模式</h3><p>只需輸入目前面板。在詞條試算分別填入移除與新增的加成，已包含在面板的數值請勿再次加入。兩個模式分開儲存。</p>'+
- '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
+ '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。本職可維持的增益預設啟用；幻影另預設竊取激勵與鬥氣集中（鬥氣暫按五層），可逐項停用或修改。組隊可選隊員職業，一鍵列出並套用對隊友或目標有效的增益。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
  '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。單人填目標血量及技能，按可編輯的施放秒數估算木樁擊殺時間並回放；特殊連段與實際延遲需自行修正。組隊填輸出時間與實測傷害；未填實測時以每 100 億換算，不代表實際秒傷。</p>'+
  '<h3>職業被動與套裝</h3><p>逐件配裝預設啟用職業常駐被動，以滿級數值試算，未學項目可在戰鬥增益關閉。角色祝福依實際等級另設，只取較高者。指定攻擊、條件觸發和未能核定的效果不直接加入全域面板。部分裝備仍缺基礎值。選裝時可勾選「只看可帶入數值」。標示「待補數值」時可依實物填入，再到「基礎值設定」按「記住基礎值」，下次新增同款就會自動帶入。套裝只計入具備完整數值的組別，名稱與件數可在「套裝查詢」查看。</p>'+
- '<h3>寵物與萌獸</h3><p>寵物欄會自動套用已核對的被動。更換寵物時會先卸下其裝備。萌獸主戰全額、兩名輔助各 50%。同詞條先加權合計，再向上取整，跨來源進位可能有差異，詳見萌獸合計。缺少圖片時會顯示名稱或部位文字。圖鑑和故事書請依遊戲的合計加成輸入。</p>'+
+ '<h3>寵物與萌獸</h3><p>寵物欄會自動套用已核對的被動。更換寵物時會先卸下其裝備。萌獸主戰全額、兩名輔助各 50%。同詞條先加權合計，再向上取整，跨來源進位可能有差異，詳見萌獸合計。三種最佳搭配視窗會列出各項加成與整組合計。缺少圖片時會顯示名稱或部位文字。圖鑑和故事書請依遊戲的合計加成輸入。</p>'+
  '<h3>存檔與重置</h3><p>資料只存在目前瀏覽器。換裝置前請匯出全部資料。資料管理內的重置會清除本機所有角色，不影響已匯出的檔案。</p>'
 }
 
@@ -3225,7 +3343,7 @@ function copyTeam(copy=true){
  if(copy)c.ref=t.id;
  c.teams.push(newT);c.focus=newT.id;view='calc';saveDraw();jump()
 }
-function changeJob(c,idx){if(c.job!==idx){for(const f of c.fights)f.rotation=[]}if(c.job!==idx){if(c.mode==='panel')c.pureAP={str:0,dex:0,int:0,luk:0};else delete c.pureAP}let a=jobs[idx];c.job=idx;c.attr=a[1];c.sub=a[2];c.aux='';c.power=c.attr==='int'?'mad':'pad'}
+function changeJob(c,idx){const changed=c.job!==idx;if(changed){for(const f of c.fights)f.rotation=[];for(const mode of ['solo','team'])c.buffs[mode]=c.buffs[mode].filter(b=>b.origin!=='ownDefault');c.buffDefaultsVersion=0}if(changed){if(c.mode==='panel')c.pureAP={str:0,dex:0,int:0,luk:0};else delete c.pureAP}let a=jobs[idx];c.job=idx;c.attr=a[1];c.sub=a[2];c.aux='';c.power=c.attr==='int'?'mad':'pad';if(changed)ensureDefaultBuffs(c)}
 function addLine(path){
  let a=resolve(path);if(!a||a.length>=145)return
  a.push(['atk',0]);save();if(modalAction==='gear')renderModalBody();else editor()
@@ -3284,6 +3402,7 @@ document.addEventListener('focusout',e=>{
 document.addEventListener('focusin',e=>{if(e.target.type==='number')e.target.select()})
 document.addEventListener('change',e=>{
  const el=e.target, path=el.dataset.bind,c=current(),t=curTeam()
+ if(el.dataset.rosterSlot!=null){c.partyJobs[+el.dataset.rosterSlot]=Number(el.value)||0;save();renderRosterPreview();return}
  if(el.dataset.eqField){if(el.validity.badInput||!el.validity.valid)syncGearNumbers(gearAt(activeItem));return}
  if(el.type==='number'){if(el.value!==''&&!el.validity.valid){el.value=String(Math.min(+el.max,Math.max(0,el.valueAsNumber||0)));if(el.step==='1')el.value=String(Math.floor(+el.value));changedInput(el)}return}
  if(el.tagName!=='SELECT')return
@@ -3373,6 +3492,7 @@ document.addEventListener('click',e=>{
  case 'addBuff':appendBuff(id);break
  case 'buffToggle':toggleBuff(+id);break
  case 'removeBuff':c.buffs[c.scene].splice(+id,1);save();buffPage();break
+ case 'rosterApply':applyRosterBuffs();break
  case 'syncBuff':{
   const key=c.scene==='team'?'solo':'team'
   const eligible=c.buffs[c.scene].filter(b=>sceneCompatible(c,b,key)&&sceneCompatible(c,b))
@@ -3549,5 +3669,7 @@ async function startApp(){
 startApp()
 
 </script>
+<script src="./ocr/parse.js"></script>
+<script src="./ocr/ui.js"></script>
 </body>
 </html>
