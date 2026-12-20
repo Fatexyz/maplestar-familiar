@@ -374,6 +374,8 @@ button .nativeUI,button .bossArt{vertical-align:middle}
 .editor .slots>.slot{height:auto;align-self:start}
 .editor .slots>.slot .pickFace{min-height:52px}
 @media(max-width:780px){.editor .slots{align-items:start}.editor .slots>.slot{height:auto}}
+
+.editor .slots>.slot.emptySlot{padding:12px 14px}.editor .slots>.slot.emptySlot .pickFace{margin:9px 0 0;min-height:46px}.editor .slots>.slot.emptySlot .pickFace .av{width:38px;height:38px}.editor .slots>.slot.emptySlot .pickFace .i{width:16px}.editor .slots>.slot.emptySlot .slotName{line-height:1.3}@media(max-width:780px){.editor .slots>.slot.emptySlot{padding:10px 12px}.editor .slots>.slot.emptySlot .pickFace{min-height:42px;margin-top:6px}}
 </style>
 </head>
 <body>
@@ -2829,10 +2831,10 @@ function famView(){
  return head('cards','萌獸搭配',B('nav','管理萌獸圖鑑','cards','textbtn','lib'))+note('請從圖鑑選擇萌獸。主戰全額，兩個輔助各 '+famRules.rate+'%。重複選同一張卡時，按同規格計算。')+
  div('slots',t.picks.map((id,i)=>{
   const p=c.cards.find(a=>a.id===id),a=F.get(p?.fid),label=['主戰','輔助一','輔助二'][i]
-  return div('slot',div('between','<span class="slotName">'+ic(i?'star':'crown')+label+' <em>'+(i?famRules.rate+'%':'100%')+'</em></span>'+(p?div('row',mini('dupSlot','copy','複製為獨立卡片','data-id="'+i+'"')+mini('petEdit','edit','編輯'+label+'萌獸','data-id="'+p.id+'"')):' '))+
-  '<button class="pickFace" data-go="selectFam" data-id="'+i+'">'+companionPic(p?.fid)+'<span>'+esc(p?cardName(p):'從圖鑑選擇')+'</span>'+ic('down')+'</button>'+
+  return div('slot'+(p?'':' emptySlot'),div('between','<span class="slotName">'+ic(i?'star':'crown')+label+' <em>'+(i?famRules.rate+'%':'100%')+'</em></span>'+(p?div('row',mini('dupSlot','copy','複製為獨立卡片','data-id="'+i+'"')+mini('petEdit','edit','編輯'+label+'萌獸','data-id="'+p.id+'"')):' '))+
+  '<button class="pickFace" data-go="selectFam" data-id="'+i+'">'+companionPic(p?.fid)+'<span>'+esc(p?cardName(p):'選擇萌獸')+'</span>'+ic('down')+'</button>'+
   (p&&a?tags(p)+note('被動　'+(a[6]==='—'?'無專屬被動':esc(a[6]))):'')+
-  div('slotfoot',btnAdd('selectFam',p?'換卡':'選萌獸',i)+(p?B('unequip','卸下','','textbtn mutebtn',i):'')))
+  (p?div('slotfoot',B('unequip','卸下','','textbtn mutebtn',i)):''))
  }).join(''))+
  div('setlinks',B('swap','交換主戰與輔助一','swap','textbtn',1)+B('swap','交換主戰與輔助二','swap','textbtn',2)+B('best','比較三個主戰位置','chart','textbtn'))+
  familiarSummary(c,t)+
