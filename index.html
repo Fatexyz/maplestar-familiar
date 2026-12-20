@@ -491,7 +491,7 @@ function isSlotShown(c,slot){
  if(slot==='s')return !!jobRules[id]?.[2].length
  if(['engine','arm','leg','frame','chip'].includes(slot))return id===3512
  if(['mask','dragon','wing','tail'].includes(slot))return id===2218
- if(slot==='em')return id<4000
+ if(slot==='em')return !jobRules[id]?.[2].length
  return true
 }
 // 轉職系列勳章有些名稱不含職業。同一系列獨立判定，避免把名稱中的「神射手」當成轉職資訊。
@@ -2081,7 +2081,7 @@ function summary(r){
 }
 function quickWorn(c,x){
  const a=Object.fromEntries(activeGear(c,x.t))
- const bar=['w','s','hat','glove','shoe'].map(k=>{
+ const bar=['w',isSlotShown(c,'s')?'s':'em','hat','glove','shoe'].map(k=>{
   const g=a[k],r=g?G.get(g.id):null
   return '<button type="button" class="quickItem" aria-label="查看'+slots[k]+'" title="'+esc(r?gearName(r):slots[k])+'" data-go="jumpGear" data-id="'+k+'">'+(r?art(r):gearGlyph(k,slots[k]))+'<small>'+slots[k]+'</small></button>'
  }).join('')
