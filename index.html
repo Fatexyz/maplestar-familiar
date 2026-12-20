@@ -2158,15 +2158,12 @@ function warnings(r){
 
 
 const gearExtraKeys=['pRate','mRate','crit','lo','hi','both','boss','dmg','ied','allP','strP','dexP','intP','lukP','hpP','mpP','stance','res','exp','meso','drop','kb'];
-function sourceOf(a){
- const own=db.bases?.[a[0]]
- return own?'我的基礎值':a[2]?.[4]==='cache'?'楓星快取':a[2]?.[4]==='screen'?'實物核對':a[2]?.[4]==='title'?'稱號說明':a[2]?.[4]==='limited'?'限時稱號':a[2]?.[4]==='description'?'說明部分數值':a[2]?'裝備表':'待補數值'
-}
+function sourceOf(a){return a[2]||db.bases?.[a[0]]?'已填數值':'待補數值'}
 function defaultsFor(a){return db.bases?.[a[0]]||a[2]?.[0]||null}
 function metaOf(a){
  const data=a[2],parts=[({ring:'戒指',totem:'圖騰',neck:'墜飾',pet:'寵物裝備'})[slotFor(a[0])]||typeFor(a[0])];
  const level=gearLevel(a),ref=refInfo(a[0])
- if(level!=null)parts.push('Lv. '+level+(a[2]?.[1]!=null||ref?.[2]?'':'（參考）'))
+ if(level!=null)parts.push('Lv. '+level+'')
  else parts.push('等級未列')
 
 
@@ -2308,7 +2305,7 @@ function baseCommand(cmd){
  }else if(cmd==='forgetItem'){
   ask('移除個人紀錄','移除這件裝備的個人基礎值，保留已建立的配裝。','移除',()=>{delete db.bases[g.id];done()})
  }else if(cmd==='restoreItem'){
-  ask('還原基礎值','裝備將恢復為「'+sourceOf(a)+'」的基礎值。其餘設定保留。','還原',()=>{const diff=Object.entries(g.actual||{}).map(([k,v])=>[k,v-(g.base[k]||0)]);g.base=clone(defaultsFor(a)||{});g.actual=Object.fromEntries(diff.map(([k,v])=>[k,Math.max(0,(g.base[k]||0)+v)]));done()})
+  ask('還原基礎值','裝備將恢復預設基礎值，其餘設定保留。','還原',()=>{const diff=Object.entries(g.actual||{}).map(([k,v])=>[k,v-(g.base[k]||0)]);g.base=clone(defaultsFor(a)||{});g.actual=Object.fromEntries(diff.map(([k,v])=>[k,Math.max(0,(g.base[k]||0)+v)]));done()})
  }else if(cmd==='autoItem'){
   if(!Object.keys(g.actual||{}).length){syncGearNumbers(g);return}
   ask('清除額外增減','這件裝備將只計基礎值與潛能。','清除',()=>{g.actual={};done()})
@@ -2401,7 +2398,7 @@ function art(a,sm=false){
  const stock=(!db.iconLinks?.[id]&&$('localArt'+id))?'<svg viewBox="0 0 36 36" width="36" height="36"><use href="#localArt'+id+'"></use></svg>':''
  const picture=stock||(key?iconImg(key):'')
  const publicURL=picture?'':remoteGear(id)
- const tooltip=publicURL?gearName(a):picture?(db.iconLinks?.[id]?'個人選擇的快取圖示':stock?'實物截圖':'楓星快取圖示'):'尚無可核對的圖片'
+ const tooltip=publicURL?gearName(a):picture?(db.iconLinks?.[id]?'選用的裝備圖示':stock?'實物截圖':'裝備圖示'):'尚無可核對的圖片'
  const img=publicURL?'<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-public-gear="'+id+'" width="36" height="36" src="'+publicURL+'">':''
  return '<span title="'+esc(tooltip)+'" class="itemArt'+(sm?' miniArt':'')+(picture?' original':publicURL?' referenceArt':' blankArt')+'">'+(picture||gearGlyph(slot,label)+img)+'</span>'
 }
@@ -2596,7 +2593,7 @@ function companionPic(id,which='fam'){
  if(!a)return portrait(null)
  const visual=artData.creatures[id]
  const approx=artData.representative.includes(id)
- if(visual)return '<span class="av petPhoto" title="'+(approx?'同類外觀示意':artData.altFams.includes(String(id))?'怪物圖示':'快取圖示')+'"><img alt="" loading="lazy" src="data:image/png;base64,'+visual+'"></span>'
+ if(visual)return '<span class="av petPhoto" title="'+(approx?'同類外觀示意':artData.altFams.includes(String(id))?'怪物圖示':'道具圖示')+'"><img alt="" loading="lazy" src="data:image/png;base64,'+visual+'"></span>'
  const fallback=which==='fam'?typeName[a[3]]+'屬性':a[1].slice(0,2)
  return '<span class="av noArt" title="暫無對應圖示">'+esc(fallback)+'</span>'
 }
@@ -2824,7 +2821,7 @@ function familiarSummary(c,t){
  (Object.keys(spread).length?note('* 同詞條合併進位的試算值。若伺服器分開進位，'+Object.entries(spread).map(([k,n])=>esc(K[k])+'合計為 '+fmt(total[k]+n,4)+unit(k)).join('、')+'。'):'')+
  '<details class="moreStats"><summary>查看折算明細 '+ic('down')+'</summary>'+
  table(['屬性','主戰原值','輔助一原值','輔助二原值','計入'],details)+
- note('主戰全額，輔助各取 '+famRules.rate+'%。依快取函式將相同詞條的加權值累加，再向上取整。冷卻減少等標記為只取最高的詞條不疊加。')+
+ note('主戰全額，輔助各取 '+famRules.rate+'%。相同詞條先合計再向上取整；冷卻減少等標記為只取最高的詞條不疊加。')+
  note('表內按卡片數值可見的精度試算。伺服器跨卡及被動與潛能的分組、各欄精度仍待核實。')+'</details></section>'
 }
 
@@ -2984,12 +2981,12 @@ function bossPage(){
 }
 function help(){
  $('help').innerHTML=head('book','配裝計算說明',B('nav','返回配裝','back','btn','calc'))+
- '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及快取明列禁止增加或變更潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。</p>'+
+ '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。</p>'+
  '<h3>面板模式</h3><p>只需輸入目前面板。在詞條試算分別填入移除與新增的加成，已包含在面板的數值請勿再次加入。兩個模式分開儲存。</p>'+
  '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
  '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。未輸入實測數字時，使用每 100 億傷害換算，不代表實際秒傷。</p>'+
- '<h3>職業被動與套裝</h3><p>逐件配裝預設啟用職業常駐被動，以快取滿級數值試算，未學項目可在戰鬥增益關閉。角色祝福依實際等級另設，只取較高者。指定攻擊、條件觸發和未能核定的效果不直接加入全域面板。裝備名稱和基礎值來自不同資料表。選裝時可勾選「只看可帶入數值」。標示「待補數值」時可依實物填入，再到「基礎值設定」按「記住基礎值」，下次新增同款就會自動帶入。套裝只計入具備完整數值的組別，名稱與件數可在「套裝查詢」查看。</p>'+
- '<h3>寵物與萌獸</h3><p>寵物欄會自動套用已核對的被動。更換寵物時會先卸下其裝備。萌獸主戰全額、兩名輔助各 50%。同詞條按快取的加權累加及向上取整函式試算，跨來源進位可能有差異，詳見萌獸合計。裝備、寵物、技能與萌獸只使用楓星快取原圖。快取未收錄的圖示顯示名稱或部位文字。圖鑑和故事書請依遊戲的合計加成輸入。</p>'+
+ '<h3>職業被動與套裝</h3><p>逐件配裝預設啟用職業常駐被動，以滿級數值試算，未學項目可在戰鬥增益關閉。角色祝福依實際等級另設，只取較高者。指定攻擊、條件觸發和未能核定的效果不直接加入全域面板。部分裝備仍缺基礎值。選裝時可勾選「只看可帶入數值」。標示「待補數值」時可依實物填入，再到「基礎值設定」按「記住基礎值」，下次新增同款就會自動帶入。套裝只計入具備完整數值的組別，名稱與件數可在「套裝查詢」查看。</p>'+
+ '<h3>寵物與萌獸</h3><p>寵物欄會自動套用已核對的被動。更換寵物時會先卸下其裝備。萌獸主戰全額、兩名輔助各 50%。同詞條先加權合計，再向上取整，跨來源進位可能有差異，詳見萌獸合計。缺少圖片時會顯示名稱或部位文字。圖鑑和故事書請依遊戲的合計加成輸入。</p>'+
  '<h3>存檔與重置</h3><p>資料只存在目前瀏覽器。換裝置前請匯出全部資料。資料管理內的重置會清除本機所有角色，不影響已匯出的檔案。</p>'
 }
 
