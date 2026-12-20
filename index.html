@@ -459,7 +459,7 @@ const labelLine=(k,v)=>k==='shortStatus'?'異常狀態持續時間 '+(v<0?'+':'�
 const infoStats=x=>Object.entries(x||{}).filter(([k,v])=>K[k]&&v&&k!=='price').map(([k,v])=>labelLine(k,v)).join('、');
 const jobs=[
  ['幻影俠盜','luk','dex',2412],['英雄','str','dex',112],['聖騎士','str','dex',122],['黑騎士','str','dex',132],['火毒大魔導士','int','luk',212],['冰雷大魔導士','int','luk',222],['主教','int','luk',232],['箭神','dex','str',312],['神射手','dex','str',322],['夜使者','luk','dex',412],['暗影神偷','luk','dex',422],['影武者','luk','dex',434],['拳霸','str','dex',512],['槍神','dex','str',522],['重砲指揮官','str','dex',532],['聖魂劍士','str','dex',1111],['烈焰巫師','int','luk',1211],['破風使者','dex','str',1311],['暗夜行者','luk','dex',1411],['閃雷悍將','str','dex',1511],['狂狼勇士','str','dex',2112],['龍魔導士','int','luk',2218],['精靈遊俠','dex','str',2312],['夜光','int','luk',2712],['惡魔殺手','str','dex',3112],['煉獄巫師','int','luk',3212],['狂豹獵人','dex','str',3312],['機甲戰神','dex','str',3512],['劍豪','str','dex',4112],['陰陽師','int','luk',4212],['菖蒲','dex','str',4912],['凱撒','str','dex',6112],['其他職業','str','dex',0]];
-const chiefs=[['白髮希拉',180,'困難希拉本體，未加血量階段強化'],['森蘭丸',200,'以高防禦本體估算'],['女皇（西格諾斯）',70,'西格諾斯本體'],['混沌皮卡啾（混沌皮卡丘）',180,'混沌皮卡啾本體'],['皮卡啾（皮卡丘）',70,'一般皮卡啾本體'],['其他首領',100,'自行填入防禦率']];
+const chiefs=[['白髮希拉',180,'困難希拉本體資料值 1000 億；可自行調整',1000],['森蘭丸',200,'五段本體合計 105 億；不含結束演出用怪物',105],['女皇（西格諾斯）',70,'西格諾斯本體 21 億；不含召喚騎士',21],['混沌皮卡啾（混沌皮卡丘）',180,'本體十四段合計 588 億；雕像防禦率不同，另計',588],['皮卡啾（皮卡丘）',70,'一般皮卡啾本體 21 億；不含雕像',21],['其他首領',100,'自行填入防禦率與血量',0]];
 const slots={w:'主武器',s:'副武器',em:'標誌',hat:'帽子',overall:'套服',top:'上衣',pants:'褲裙',glove:'手套',shoe:'鞋子',cape:'披風',shoulder:'肩飾',belt:'腰帶',face:'臉飾',eye:'眼飾',ear:'耳環',neck:'墜飾一',neck2:'墜飾二',ring1:'戒指一',ring2:'戒指二',ring3:'戒指三',ring4:'戒指四',medal:'勳章',title:'稱號',badge:'胸章',pocket:'口袋',totem1:'圖騰一',totem2:'圖騰二',totem3:'圖騰三',heart:'心臟',android:'機器人',pet1:'寵物裝一',pet2:'寵物裝二',pet3:'寵物裝三',look:'造型武器',ride:'騎寵',saddle:'鞍座',engine:'引擎',arm:'機甲手臂',leg:'機甲腿部',frame:'機甲機身',chip:'電晶體',mask:'龍面具',dragon:'龍墜飾',wing:'龍之翼',tail:'龍尾巴',tool:'採集工具'};
 const groups=[['武器',['w','s','em']],['防具',['hat','overall','top','pants','glove','shoe','cape','shoulder','belt']],['飾品',['face','eye','ear','neck','neck2','ring1','ring2','ring3','ring4','medal','title','badge','pocket']],['其他部位',Object.keys(slots).slice(25)]];
 const slotTypes={100:'hat',101:'face',102:'eye',103:'ear',104:'top',105:'overall',106:'pants',107:'shoe',108:'glove',109:'s',110:'cape',111:'ring',112:'neck',113:'belt',114:'medal',115:'shoulder',116:'pocket',118:'badge',119:'em',120:'totem',134:'s',135:'s',150:'tool',151:'tool',161:'engine',162:'arm',163:'leg',164:'frame',165:'chip',166:'android',167:'heart',170:'look',180:'pet',190:'ride',191:'saddle',194:'mask',195:'dragon',196:'wing',197:'tail',370:'title'};
@@ -745,7 +745,7 @@ function refreshMissingEquipment(c){
  }
 }
 function prepareBuild(c){
- for(const fight of c.fights)fight.rotation??=[]
+ for(const [index,fight] of c.fights.entries()){fight.rotation??=[];if(index<5&&(!Number.isFinite(fight.health)||fight.health<=0))fight.health=chiefs[index][3]}
  c.petBag??=[...new Set(c.teams.flatMap(t=>t.pets).filter(Boolean))]
  refreshMissingEquipment(c)
  c.round="cache"
@@ -1010,11 +1010,11 @@ function panelFigures(c,x){
 const noCard=()=>({removed:[],applied:{},bookMods:{},storyMods:{},linkMods:{},gear:{},pets:[0,0,0],links:[],boost:[],book:{},story:{},lead:0,bonus:[],manualFee:null,refund:0,moreFee:0,setOn:true});
 const blankTeam=(picks=['','',''],name='')=>({id:uid(),name,mode:'pets',picks,extra:{...empty(),price:0},...noCard()});
 function newCard(fid,lines=[]){const kind=F.get(fid)[2];return {id:uid(),fid,kind,name:'',price:0,lines:lines.concat(zeroLines()).slice(0,3)}}
-function fight(d){return {def:d,debuff:0,skillIed:0,seconds:30,record:0,health:0,cap:0,duty:100,seg:0,ratio:0,min:0,max:0,skill:'',lv:0,model:'record',rotation:[]}}
+function fight(d,h=0){return {def:d,debuff:0,skillIed:0,seconds:30,record:0,health:h,cap:0,duty:100,seg:0,ratio:0,min:0,max:0,skill:'',lv:0,model:'record',rotation:[]}}
 const rawDefaults={flat:0,str:0,dex:0,int:0,luk:0,strP:0,dexP:0,intP:0,lukP:0,final:0};
 function profile(name,mode='panel'){
  const t=blankTeam(undefined,mode==='gear'?'目前配裝':'目前面板')
- return {buffs:{solo:[],team:[]},inventory:[],plans:{gear:[],family:[],benefit:[]},id:uid(),name,mode,job:0,attr:'luk',sub:'dex',aux:'',power:'pad',base:{...rawDefaults,...empty(),lo:120,hi:150,crit:5,buff:20},scene:'solo',round:'cache',focus:t.id,ref:t.id,anchor:'',sort:'gain',cards:[],petBag:[],teams:[t],bossIndex:0,fights:chiefs.map(b=>fight(b[1])),budget:0,ideas:defaultIdeas()}
+ return {buffs:{solo:[],team:[]},inventory:[],plans:{gear:[],family:[],benefit:[]},id:uid(),name,mode,job:0,attr:'luk',sub:'dex',aux:'',power:'pad',base:{...rawDefaults,...empty(),lo:120,hi:150,crit:5,buff:20},scene:'solo',round:'cache',focus:t.id,ref:t.id,anchor:'',sort:'gain',cards:[],petBag:[],teams:[t],bossIndex:0,fights:chiefs.map(b=>fight(b[1],b[3])),budget:0,ideas:defaultIdeas()}
 }
 function oldExampleText(c){
  const ids=new Map(),tag=s=>{if(!ids.has(s))ids.set(s,'#'+ids.size)}
@@ -3117,7 +3117,7 @@ function simulateIdeal(c,attack,reference,f){
  return {events,time,damage,complete:damage>=f.health}
 }
 function rotationTime(c,attack,reference,f){
- if(!f.health)return '請先填目標血量'
+ if(!f.health)return '請先填首領本體總血量'
  const result=simulateIdeal(c,attack,reference,f)
  if(!result)return '請先填施放秒數，並確認配裝已有可計算的傷害'
  return result.complete?fmt(result.time,2)+' 秒':'目前技能組合無法在 600 秒內擊殺'
@@ -3167,7 +3167,7 @@ function bossPage(){
  const c=current(),f=c.fights[c.bossIndex],sim=f.model==='skill'
  const n=(k,l,u='%',max=1e10,blank=true)=>num('f.'+k,f[k],l,u,max,{blank})
  const items=skills.map((s,i)=>[String(i),s[1]+'（'+s[2].at(-1)+'% × '+s[3].at(-1)+'）',Math.floor(s[0]/100)===Math.floor(jobs[c.job][3]/100)]).sort((a,b)=>Number(b[2])-Number(a[2]))
- const fields=field('目標首領',bossSelect(c))+note(chiefs[c.bossIndex][2])+div('fields gapTop',n('def','首領防禦率')+n('debuff','對王降防','%',100)+n('skillIed','技能額外無視','%',100)+(c.scene==='team'?n('seconds','組隊輸出時間','秒',1e6,false):'')+n('health','目標血量','億'))
+ const fields=field('目標首領',bossSelect(c))+note(chiefs[c.bossIndex][2])+div('fields gapTop',n('def','首領防禦率')+n('debuff','對王降防','%',100)+n('skillIed','技能額外無視','%',100)+(c.scene==='team'?n('seconds','組隊輸出時間','秒',1e6,false):'')+n('health','首領本體總血量','億'))
  const teamTools=line()+segments([['record','實測換算'],...(c.mode==='panel'||c.job===0?[['skill','技能估算']]:[])],f.model,'predict')+
  div('gaps gapTop',sim?field('選技能帶入（可選）',V('f.skill','選擇攻擊技能',[['','手動輸入'],...items],f.skill))+
  (f.skill!==''&&skills[+f.skill]?field('技能等級',V('f.lv','技能等級',skills[+f.skill][2].map((v,i)=>[i+1,'Lv. '+(i+1)+'　'+v+'% × '+skills[+f.skill][3][i]]),f.lv)):'')+
