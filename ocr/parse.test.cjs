@@ -40,3 +40,11 @@ test('附加潛能標題被誤讀時不覆蓋主潛能三排',()=>{
  assert.deepEqual(result.main.map(x=>[x.key,x.value]),[['boss',30],['evaP',9],['pad',16]]);
  assert.deepEqual(result.extra.map(x=>[x.key,x.value]),[['pRate',9],['allP',2],['pRate',6]]);
 });
+
+test('基礎魔攻 106 不被當成 10% 潛能，局部重讀可補缺的屬性',()=>{
+ const full='雙重閃耀之星\n武器分類：閃耀之杖\n攻擊力：+68 (63+5)\n魔力：+106 (103+3)\nINT：+1\n可衝卷次數：7';
+ assert.deepEqual(parser.parse(full).base.map(x=>[x.key,x.value]),[['pad',68],['mad',106],['int',1]]);
+ const crop='裝備分類：帽子\nMaxHP：+217 (300-83)\nDEX：+22 (25-3)\n可衝卷次數：0';
+ assert.deepEqual(parser.parseBase(crop).map(x=>[x.key,x.value]),[['hp',217],['dex',22]]);
+ assert.deepEqual(parser.parseBase('故事狂熱者\nMaxHP/MP +100\n全屬性 +3'),[]);
+});

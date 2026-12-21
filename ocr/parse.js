@@ -119,7 +119,9 @@
   const potentialStart=lines.findIndex((x,i)=>i>Math.max(0,begin)&&mainTitle(x));
   const from=begin>=0?begin+1:Math.min(lines.length,10);
   const firstPercent=!potentialText?lines.findIndex((x,i)=>i>=from&&/\+\s*\d+(?:%|％|96|06)/.test(clean(x))): -1;
-  const to=Math.min(lines.length,...[scroll,potentialStart,firstPercent].filter(i=>i>=from));
+  const boundaries=[scroll,potentialStart].filter(i=>i>=from);
+  if(!boundaries.length&&firstPercent>=from)boundaries.push(firstPercent);
+  const to=Math.min(lines.length,...boundaries);
   const base=[];
   for(const line of lines.slice(from,to)){
    const value=stat(line,'base');if(value&&!base.some(x=>x.key===value.key))base.push(value);
@@ -186,6 +188,18 @@
   }
   return values;
  }
+ function parseBase(text){
+  const lines=String(text||'').split(/\r?\n/).filter(Boolean);
+  const begin=lines.findIndex(line=>/裝\s*備\s*分\s*類|武\s*器\s*分\s*類/.test(line));
+  if(begin<0)return [];
+  const end=lines.findIndex((line,i)=>i>begin&&(/可\s*衝\s*卷|可\s*沖\s*卷/.test(line)||mainTitle(line)));
+  const values=[];
+  for(const line of lines.slice(Math.max(0,begin+1),end>=0?end:lines.length)){
+   const value=stat(line,'base');
+   if(value&&!values.some(row=>row.key===value.key))values.push(value);
+  }
+  return values;
+ }
  function distance(a,b){
   const x=[...a],y=[...b],row=Array.from({length:y.length+1},(_,i)=>i);
   for(let i=1;i<=x.length;i++){
@@ -231,7 +245,7 @@
    return {id:row[0],name:row[1],score};
   }).filter(row=>Number.isFinite(row.score)).sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,limit);
  }
- const api={parse,parseGroup,merge,stat,matchNames,searchNames,nameKey};
+ const api={parse,parseBase,parseGroup,merge,stat,matchNames,searchNames,nameKey};
  root.MapleOcrParser=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

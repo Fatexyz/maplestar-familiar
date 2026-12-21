@@ -173,6 +173,23 @@
      parsed.raw.potential+='\n\n--- 標題分區 ---\n'+mainText+'\n\n'+extraText;
     }
    }
+   const likely=rankMatches(MapleOcrParser.matchNames(parsed.title,allCatalogue(),1),parsed)[0];
+   const standard=G.get(likely?.id)?.[2]?.[0]||{};
+   const missing=Object.keys(standard).filter(key=>standard[key]&&!parsed.base.some(row=>row.key===key));
+   if((likely?.score??9)<=1.5&&missing.length){
+    const left=30,top=Math.floor(height*.36),edge=panelLeft||width;
+    const bottom=!panelLeft&&bands[0]>height*.55?bands[0]-8:height;
+    if(edge-left*2>100&&bottom-top>100){
+     progress('正在補讀裝備基礎屬性…');
+     const text=(await worker.recognize(file,{rectangle:{left,top,width:edge-left*2,height:bottom-top}})).data.text;
+     if(token!==epoch)throw Error('已取消');
+     for(const row of MapleOcrParser.parseBase(text)){
+      if(parsed.base.some(value=>value.key===row.key)||!Object.hasOwn(standard,row.key))continue;
+      if(row.base!=null&&row.base!==Number(standard[row.key]))continue;
+      parsed.base.push(row);
+     }
+    }
+   }
    state.parsed=parsed;
    const allMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,allCatalogue(),12),parsed);
    const ownMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,catalogue(),12),parsed);
