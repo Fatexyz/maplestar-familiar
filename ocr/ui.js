@@ -44,7 +44,13 @@
    let right='';
    if(cut<width){progress('正在辨識潛能…');right=(await worker.recognize(file,{rectangle:{left:cut,top:0,width:width-cut,height}})).data.text;}
    if(token!==epoch)return;
-   const parsed=MapleOcrParser.parse(left,right);
+   progress('正在核對潛能數值…');
+   const top=cut<width?30:Math.floor(height*(height>1250?.58:.5));
+   const detail=(await worker.recognize(file,{rectangle:{left:cut<width?cut:0,top,width:cut<width?width-cut:width,height:cut<width?Math.min(640,height-top):height-top}})).data.text;
+   if(token!==epoch)return;
+   const first=MapleOcrParser.parse(left,right),focused=MapleOcrParser.parse(left,detail);
+   const parsed=cut===width&&!first.main.length&&!first.extra.length&&!focused.extraHeader?first:
+    MapleOcrParser.merge(first,focused);
    state.parsed=parsed;state.candidates=MapleOcrParser.matchNames(parsed.title,catalogue(),10);
    state.chosen=state.candidates[0]?.score<=3?state.candidates[0].id:null;
    modalAction='ocrPreview';render();
