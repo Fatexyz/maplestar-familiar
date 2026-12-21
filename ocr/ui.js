@@ -88,6 +88,80 @@
    return a.uncertain&&!b.uncertain?b:a;
   }).filter(Boolean).slice(0,3);
  }
+ const percentOptions=new Set(['pRate','mRate','boss','ied','dmg','crit','lo','hi','strP','dexP','intP','lukP','allP','hpP','mpP','accP','evaP','pddP','mddP']);
+ function numberImage(image,bbox,scale,mono=false){
+  const x=Math.max(0,bbox.x0-5),y=Math.max(0,bbox.y0-5);
+  const width=Math.min(image.naturalWidth-x,bbox.x1-bbox.x0+12),height=Math.min(image.naturalHeight-y,bbox.y1-bbox.y0+12);
+  if(width<8||height<8)return '';
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
+  const ctx=canvas.getContext('2d');if(!ctx)return '';
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(image,x,y,width,height,0,0,canvas.width,canvas.height);
+  if(mono){
+   const frame=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=frame.data;
+   for(let i=0;i<pixels.length;i+=4){
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    const keep=Math.min(r,g,b)>135&&Math.max(r,g,b)-Math.min(r,g,b)<95;
+    pixels[i]=pixels[i+1]=pixels[i+2]=keep?0:255;pixels[i+3]=255;
+   }
+   ctx.putImageData(frame,0,0);
+  }
+  return canvas.toDataURL('image/png');
+ }
+ async function confirmNumbers(engine,worker,file,image,parsed,standard,panelLeft,bands,token){
+  const targets=['base','main','extra'].flatMap(group=>parsed[group].map((row,index)=>({group,row,index})))
+   .filter(({row})=>row.uncertain&&!row.unmodeled&&Number.isFinite(row.value));
+  if(!targets.length)return;
+  const panes=new Map(),crops=[];
+  for(const target of targets){
+   const {group,row,index}=target,key=panelLeft?(group==='base'?'left':'right'):'whole';
+   if(!panes.has(key)){
+    const rect=panelLeft?group==='base'?{left:0,top:0,width:panelLeft,height:image.naturalHeight}:
+     {left:panelLeft,top:0,width:image.naturalWidth-panelLeft,height:image.naturalHeight}:
+     {left:0,top:0,width:image.naturalWidth,height:image.naturalHeight};
+    const output=await worker.recognize(file,{rectangle:rect},{blocks:true});
+    if(token!==epoch)return;
+    panes.set(key,(output.data.blocks||[]).flatMap(block=>block.paragraphs||[]).flatMap(paragraph=>paragraph.lines||[]).sort((a,b)=>a.bbox.y0-b.bbox.y0));
+   }
+   let lines=panes.get(key);
+   if(!panelLeft&&bands.length&&group==='base')lines=lines.filter(line=>line.bbox.y0<bands[0]-5);
+   if(group!=='base'&&bands.length>=2){
+    const start=group==='main'?bands[0]:bands[1],end=group==='main'?bands[1]:bands[2]||image.naturalHeight;
+    lines=lines.filter(line=>line.bbox.y0>=start-15&&line.bbox.y0<end-5);
+   }
+   const recognized=lines.map(line=>({line,stat:MapleOcrParser.stat(line.text,group)})).filter(item=>item.stat);
+   let chosen=recognized[index]?.stat?.key===row.key&&recognized[index]?.stat?.value===row.value?recognized[index].line:null;
+   if(!chosen)chosen=recognized.find(item=>item.stat.key===row.key&&item.stat.value===row.value)?.line;
+   if(!chosen){
+    const label=MapleOcrParser.nameKey(row.raw.split(/[+:;]/)[0]),digits=(row.raw.match(/\+\s*(\d+)/)||[])[1]||'';
+    const similar=label.length>=3?lines.filter(line=>MapleOcrParser.nameKey(line.text).includes(label)):[];
+    chosen=similar.find(line=>digits&&line.text.includes(digits))||similar.at(-1);
+   }
+   if(!chosen)chosen=recognized.find(item=>item.stat.key===row.key)?.line;
+   if(!chosen)continue;
+   const words=(chosen.words||[]).filter(word=>/\d/.test(word.text));
+   const bracket=group==='base'&&row.raw.includes('(')&&/[+\-]\d+/.test(row.raw.slice(row.raw.indexOf('(')));
+   const word=bracket?words.at(-1):words.find(value=>value.text.includes('+'))||words.at(-1);
+   if(!word)continue;
+   if(bracket&&row.base!=null&&row.base!==Number(standard[row.key]??0))continue;
+   const wanted=bracket?Math.abs(row.value-Number(standard[row.key]??row.base??0)):row.value;
+   const large=numberImage(image,word.bbox,4),small=numberImage(image,word.bbox,1),mono=numberImage(image,word.bbox,1,true);
+   if(large&&small)crops.push({row,large,small,mono,wanted,bracket});
+  }
+  if(!crops.length)return;
+  let numericWorker;
+  try{
+   progress('正在單獨核對數字…');
+   numericWorker=await engine.createWorker('eng',1,{workerPath:url('worker.min.js')});
+   await numericWorker.setParameters({tessedit_pageseg_mode:engine.PSM?.SINGLE_LINE??'7',tessedit_char_whitelist:'0123456789%+-'});
+   for(const {row,large,small,mono,wanted,bracket} of crops){
+    if(token!==epoch)return;
+    let output=(await numericWorker.recognize(large)).data.text;
+    if(!MapleOcrParser.confirmedNumber(output,wanted,percentOptions.has(row.key),bracket))output=(await numericWorker.recognize(small)).data.text;
+    if(mono&&!MapleOcrParser.confirmedNumber(output,wanted,percentOptions.has(row.key),bracket))output=(await numericWorker.recognize(mono)).data.text;
+    if(MapleOcrParser.confirmedNumber(output,wanted,percentOptions.has(row.key),bracket)){row.uncertain=false;row.verifiedNumeric=true;}
+   }
+  }catch{}finally{if(numericWorker)await numericWorker.terminate()}
+ }
  async function recognize(file){
   if(!file.type.startsWith('image/'))throw new Error('請選 PNG、JPG 或 WebP 截圖');
   if(file.size>20*1024*1024)throw new Error('圖片超過 20 MB，請先裁切裝備視窗');
@@ -190,6 +264,7 @@
      }
     }
    }
+   await confirmNumbers(engine,worker,file,image,parsed,standard,panelLeft,bands,token);
    state.parsed=parsed;
    const allMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,allCatalogue(),12),parsed);
    const ownMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,catalogue(),12),parsed);
@@ -265,8 +340,10 @@
  }
  function render(){
   const p=state.parsed;
+  const confirmed=[...p.base,...p.main,...p.extra].filter(row=>row.verifiedNumeric).length;
   modal('核對截圖辨識結果',
    note('請先確認裝備名稱、強化後實際值與潛能。標成「請核對」的欄位預設不套用；修改數字後會選取該欄。')+
+   (confirmed?note('另有 '+confirmed+' 個模糊數字經局部重讀確認，仍請對照原圖。'):'')+
    '<div class="ocrLayout"><div class="ocrImage"><img src="'+state.image+'" alt="匯入的裝備截圖"></div><div class="ocrFields">'+
    field('資料庫裝備',txtinput('id="ocrSearch" type="search"','','輸入部分名稱、錯字或裝備編號','搜尋裝備')+
     '<label class="ocrScope"><input id="ocrAllJobs" type="checkbox" '+(state.allJobs?'checked':'')+'>包含其他職業與部位</label>'+

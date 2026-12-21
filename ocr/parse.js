@@ -245,7 +245,12 @@
    return {id:row[0],name:row[1],score};
   }).filter(row=>Number.isFinite(row.score)).sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,limit);
  }
- const api={parse,parseBase,parseGroup,merge,stat,matchNames,searchNames,nameKey};
+ function confirmedNumber(text,wanted,percent=false,bracket=false){
+  if(percent&&!String(text).includes('%'))return false;
+  const values=[...String(text).matchAll(/\d+/g)].map(match=>Number(match[0]));
+  return values.length>0&&(bracket?values.at(-1):values[0])===wanted;
+ }
+ const api={parse,parseBase,parseGroup,merge,stat,matchNames,searchNames,nameKey,confirmedNumber};
  root.MapleOcrParser=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

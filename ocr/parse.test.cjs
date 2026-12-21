@@ -48,3 +48,12 @@ test('基礎魔攻 106 不被當成 10% 潛能，局部重讀可補缺的屬性'
  assert.deepEqual(parser.parseBase(crop).map(x=>[x.key,x.value]),[['hp',217],['dex',22]]);
  assert.deepEqual(parser.parseBase('故事狂熱者\nMaxHP/MP +100\n全屬性 +3'),[]);
 });
+
+test('數字局部重讀只確認相同數值與單位',()=>{
+ assert.equal(parser.confirmedNumber('++2%',2,true),true);
+ assert.equal(parser.confirmedNumber('++3%',2,true),false);
+ assert.equal(parser.confirmedNumber('2+1',1,false,true),true);
+ assert.equal(parser.confirmedNumber('+10%',10,true),true);
+ assert.equal(parser.confirmedNumber('+10',10,true),false);
+ assert.equal(parser.confirmedNumber('',7,false),false);
+});
