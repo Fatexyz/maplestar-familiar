@@ -1018,7 +1018,8 @@ function pureAP(c){
 function maplePoints(c,percentage){
  const ap=pureAP(c),values={}
  if(!percentage||!ap)return values
- for(const k of ['str','dex','int','luk'])values[k]=Math.floor((ap[k]||0)*percentage/100+1e-8)
+ // Keep fractional AP until equipment stat percentages have been applied.
+ for(const k of ['str','dex','int','luk'])values[k]=(ap[k]||0)*percentage/100
  return values
 }
 function applicableEffects(c,scene=c.scene){
@@ -1160,7 +1161,9 @@ function panelSubtract(c,t,anchor){
 function panelFigures(c,x){
  if(c.mode!=='gear'||c.job!==0||!x?.t?.gear?.w||!canWear(c,G.get(x.t.gear.w.id),'w')||!x.flat)return null
  const value=x.points*1.30*x.flat*(100+x.atk)/10000
- return [Math.floor(value*.90),Math.round(value)]
+ const max=Math.round(value)
+ // The displayed minimum is calculated from the displayed maximum.
+ return [Math.round(max*.90),max]
 }
 
 const noCard=()=>({removed:[],applied:{},bookMods:{},storyMods:{},linkMods:{},gear:{},pets:[0,0,0],links:[],boost:[],book:{},story:{},lead:0,bonus:[],manualFee:null,refund:0,moreFee:0,setOn:true});
