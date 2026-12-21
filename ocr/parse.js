@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const clean=s=>String(s||'').normalize('NFKC').replace(/[\s·‧。|*「」『』【】［］]/g,'').replace(/[：；]/g,':');
- const nameKey=s=>clean(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/\+\d+$/,'');
+ const nameKey=s=>clean(s).toLowerCase().replace(/\(?\+\d+\)?$/,'').replace(/[^\p{L}\p{N}]/gu,'');
  const allowedBySection=root.MaplePotentialValues||
   (typeof module!=='undefined'&&module.exports?require('./potential-values.js'):{});
  const percentKeys={pad:'pRate',mad:'mRate',str:'strP',dex:'dexP',int:'intP',luk:'lukP',all:'allP',hp:'hpP',mp:'mpP',acc:'accP',eva:'evaP',pdd:'pddP',mdd:'mddP'};
@@ -42,6 +42,8 @@
   const valid=allowed?new Set(allowed):validPercent;
   let n=Number(digits);
   if(valid.has(n)&&n<=max)return {value:n,uncertain:false};
+  if((digits.endsWith('96')||digits.endsWith('06'))&&valid.has(Number(digits.slice(0,-2)))&&Number(digits.slice(0,-2))<=max)
+   return {value:Number(digits.slice(0,-2)),uncertain:false};
   let queue=[digits],seen=new Set(queue);
   for(let i=0;i<queue.length&&i<30;i++){
    const v=queue[i],next=[];
@@ -99,9 +101,17 @@
   return {key,value,base:bracket?Number(bracket[1]):null,raw:line.trim(),uncertain,inferred};
  }
  const extraTitle=line=>/附.{0,5}加/.test(clean(line))&&/[潛潜湯能屬属]/.test(clean(line));
- const mainTitle=line=>/[潛潜洪灌湯].{0,3}能.{0,3}[屬属性]|[潛潜]能/.test(clean(line));
+ const mainTitle=line=>/[潛潜洪灌湯沈].{0,3}能.{0,3}[屬属性]|[潛潜]能/.test(clean(line));
+ function titleLines(lines){
+  return lines.slice(0,10).filter(line=>{
+   const value=clean(line);
+   return value.length>=2&&value.length<=40&&
+    !/(?:REQ|PREQ|BEQ|RER|PER|ITEM|LEV|DEX|STR|INT|LUK|PDP|交易|道具|裝備分類|武器分類|攻擊時|Boss攻擊|初心者|劍士|法師|弓箭手|盜賊|海盜)/i.test(value);
+  });
+ }
  function parse(baseText,potentialText=''){
   const lines=String(baseText||'').split(/\r?\n/).filter(Boolean);
+  const title=titleLines(lines);
   const begin=lines.findIndex(x=>/裝\s*備\s*分\s*類|武\s*器\s*分\s*類/.test(x));
   const scroll=lines.findIndex((x,i)=>i>Math.max(0,begin)&&/可\s*衝\s*卷|可\s*沖\s*卷|卷\s*次\s*數/.test(x));
   const potentialStart=lines.findIndex((x,i)=>i>Math.max(0,begin)&&mainTitle(x));
@@ -117,7 +127,7 @@
   const potentialLines=header>=0?more.slice(header+1):more;
   const main=[],extra=[];let group='main',marked=false;
   if(header<0&&potentialLines.map(line=>stat(line,'main')).filter(Boolean).length<3)
-   return {base,main,extra,extraHeader:false,title:lines.slice(0,10),raw:{base:baseText,potential:potentialText}};
+   return {base,main,extra,mainHeader:header>=0||potentialStart>=0,extraHeader:false,title,raw:{base:baseText,potential:potentialText}};
   for(const line of potentialLines){
    if(extraTitle(line)){group='extra';marked=true;continue}
    const value=stat(line,group);
@@ -131,13 +141,13 @@
     extra.push(...linesWithValues.slice(3,6).map(line=>stat(line,'extra')).filter(Boolean).map(v=>({...v,uncertain:true})));
    }
   }
-  return {base,main,extra,extraHeader:marked,title:lines.slice(0,10).filter(x=>!/(?:REQ|PREQ|BEQ|RER|ITEM|無法交易|无法交易|[（(](?:傳說|罕見)道具)/i.test(clean(x))),raw:{base:baseText,potential:potentialText}};
+  return {base,main,extra,mainHeader:header>=0||potentialStart>=0,extraHeader:marked,title,raw:{base:baseText,potential:potentialText}};
  }
  function merge(primary,detail){
   const result={...primary,raw:{base:primary.raw.base,potential:[primary.raw.potential,detail.raw.potential].filter(Boolean).join('\n\n--- 局部辨識 ---\n')}};
   if(!primary.extraHeader&&detail.extraHeader&&detail.main.length&&
    (primary.main.length<detail.main.length||primary.main.some((row,i)=>row.key!==detail.main[i]?.key))){
-   result.main=detail.main;result.extra=detail.extra;result.extraHeader=true;
+   result.main=detail.main;result.extra=detail.extra;result.mainHeader=primary.mainHeader||detail.mainHeader;result.extraHeader=true;
    return result;
   }
   for(const group of ['main','extra']){
@@ -150,9 +160,7 @@
     if(!b)return a;
     if(a.key!==b.key)return a;
     if(a.value===b.value){
-     const confirmed=allowedBySection[group]?.[a.key]?.includes(a.value)&&a.inferred&&b.inferred&&
-      /^\d{1,2}9$/.test((a.raw.match(/\+\s*(\d+)/)||[])[1]||'')&&
-      /^\d{1,2}9$/.test((b.raw.match(/\+\s*(\d+)/)||[])[1]||'');
+     const confirmed=allowedBySection[group]?.[a.key]?.includes(a.value)&&a.inferred&&b.inferred;
      return {...(a.uncertain&&!b.uncertain?b:a),uncertain:confirmed?false:a.uncertain&&b.uncertain};
     }
     if(a.uncertain!==b.uncertain)return a.uncertain?b:a;
@@ -161,6 +169,7 @@
    }).filter(Boolean).slice(0,3);
   }
   result.extraHeader=primary.extraHeader||detail.extraHeader;
+  result.mainHeader=primary.mainHeader||detail.mainHeader;
   return result;
  }
  function distance(a,b){
@@ -182,7 +191,33 @@
    return {id:row[0],name:row[1],score};
   }).sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,limit);
  }
- const api={parse,merge,stat,matchNames,nameKey};
+ function substringDistance(query,value){
+  let previous=Array.from({length:value.length+1},()=>0);
+  for(let i=1;i<=query.length;i++){
+   const next=[i];
+   for(let j=1;j<=value.length;j++)next[j]=Math.min(previous[j]+1,next[j-1]+1,previous[j-1]+(query[i-1]===value[j-1]?0:1));
+   previous=next;
+  }
+  return Math.min(...previous);
+ }
+ function searchNames(query,items,limit=30,normalize=x=>x){
+  const needle=nameKey(normalize(query));if(!needle)return [];
+  const numeric=/^\d+$/.test(needle);
+  return items.map(row=>{
+   const value=nameKey(normalize(row[1]));
+   let score=Number.POSITIVE_INFINITY;
+   if(numeric&&String(row[0]).includes(needle))score=String(row[0])===needle?0:.5;
+   else if(value===needle)score=0;
+   else if(value.startsWith(needle))score=.2+(value.length-needle.length)*.02;
+   else if(value.includes(needle))score=.6+(value.length-needle.length)*.02;
+   else if(needle.length>=3){
+    const edits=substringDistance(needle,value);
+    if(edits<=Math.max(1,Math.floor(needle.length*.28)))score=2+edits+(value.length-needle.length)*.02;
+   }
+   return {id:row[0],name:row[1],score};
+  }).filter(row=>Number.isFinite(row.score)).sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,limit);
+ }
+ const api={parse,merge,stat,matchNames,searchNames,nameKey};
  root.MapleOcrParser=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
