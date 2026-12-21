@@ -85,7 +85,7 @@
   return Array.from({length:Math.max(current.length,observed.length)},(_,i)=>{
    const a=current[i],b=observed[i];if(!a)return b;if(!b)return a;
    if(a.key===b.key&&a.value===b.value)return {...(a.uncertain&&!b.uncertain?b:a),uncertain:a.uncertain&&b.uncertain};
-   return a.uncertain&&!b.uncertain?b:a;
+   return a.key===b.key&&(a.uncertain||a.inferred)&&!b.uncertain?b:a;
   }).filter(Boolean).slice(0,3);
  }
  const percentOptions=new Set(['pRate','mRate','boss','ied','dmg','crit','lo','hi','strP','dexP','intP','lukP','allP','hpP','mpP','accP','evaP','pddP','mddP']);
@@ -297,7 +297,7 @@
    const original=Number(base[r.key]||0),delta=r.value-original;
    const maxChange=({move:20,jump:20,pad:300,mad:300,str:150,dex:150,int:150,luk:150,acc:500,eva:500,pdd:500,mdd:500})[r.key]??5000;
    const uncertain=r.uncertain||r.base!=null&&r.base!==original||Math.abs(delta)>maxChange;
-   return '<label class="ocrRow" data-ocr-row="'+i+'" data-ocr-key="'+r.key+'"><input type="checkbox" data-ocr-include="'+i+'" '+(!uncertain?'checked':'')+'><span class="ocrLabel">'+esc(K[r.key]||r.key)+(uncertain?'<em>請核對</em>':'')+'</span><span class="ocrDb">原值 '+esc(safeValue(original))+'</span><input type="number" step="any" min="0" max="100000000" data-ocr-actual="'+i+'" aria-label="'+esc(K[r.key]||r.key)+'辨識後實際值" value="'+esc(safeValue(r.value))+'"><span class="ocrDelta" data-ocr-delta="'+i+'">'+(delta>=0?'+':'')+esc(safeValue(delta))+'</span></label>';
+   return '<label class="ocrRow" data-ocr-row="'+i+'" data-ocr-key="'+r.key+'"><input type="checkbox" data-ocr-include="'+i+'" checked><span class="ocrLabel">'+esc(K[r.key]||r.key)+(uncertain?'<em>請核對</em>':'')+'</span><span class="ocrDb">原值 '+esc(safeValue(original))+'</span><input type="number" step="any" min="0" max="100000000" data-ocr-actual="'+i+'" aria-label="'+esc(K[r.key]||r.key)+'辨識後實際值" value="'+esc(safeValue(r.value))+'"><span class="ocrDelta" data-ocr-delta="'+i+'">'+(delta>=0?'+':'')+esc(safeValue(delta))+'</span></label>';
   }).join('');
  }
  function potentialRows(group,values){
@@ -305,7 +305,7 @@
    if(r.unmodeled)return div('caution','第 '+(i+1)+' 排特殊效果：'+esc(r.raw)+'。會保留文字，暫不計入傷害。');
    if(!gearOpts.includes(r.key))return '';
    const opts=gearOpts.map(k=>'<option value="'+k+'" '+(k===r.key?'selected':'')+'>'+esc(K[k]||k)+'</option>').join('');
-   return '<label class="ocrRow potential" data-ocr-potential="'+group+'-'+i+'"><input type="checkbox" data-ocr-use="'+group+'-'+i+'" '+(!r.uncertain?'checked':'')+'><span class="ocrLabel">第 '+(i+1)+' 排'+(r.uncertain?'<em>請核對</em>':'')+'</span><select data-ocr-key="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排">'+opts+'</select><input type="number" step="any" min="0" max="100000000" data-ocr-value="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排數值" value="'+esc(safeValue(r.value))+'"><span class="ocrRaw" title="辨識原文">'+esc(r.raw.slice(0,34))+'</span></label>';
+   return '<label class="ocrRow potential" data-ocr-potential="'+group+'-'+i+'"><input type="checkbox" data-ocr-use="'+group+'-'+i+'" checked><span class="ocrLabel">第 '+(i+1)+' 排'+(r.uncertain?'<em>請核對</em>':'')+'</span><select data-ocr-key="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排">'+opts+'</select><input type="number" step="any" min="0" max="100000000" data-ocr-value="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排數值" value="'+esc(safeValue(r.value))+'"><span class="ocrRaw" title="辨識原文">'+esc(r.raw.slice(0,34))+'</span></label>';
   }).join('')||note('沒有可靠辨識到這組詞條，加入背包後可手動補填。')
  }
  function renderChoices(rows){
@@ -331,7 +331,7 @@
    if(validateSelection){
     const row=recognized[i],limit=({move:20,jump:20,pad:300,mad:300,str:150,dex:150,int:150,luk:150,acc:500,eva:500,pdd:500,mdd:500})[key]??5000;
     const uncertain=!base||row?.uncertain||row?.base!=null&&row.base!==original||Math.abs(delta)>limit;
-    const checkbox=el.querySelector('[data-ocr-include]');if(checkbox)checkbox.checked=!uncertain;
+    const checkbox=el.querySelector('[data-ocr-include]');if(checkbox)checkbox.checked=true;
     const label=el.querySelector('.ocrLabel');if(label){label.querySelector('em')?.remove();if(uncertain)label.insertAdjacentHTML('beforeend','<em>請核對</em>')}
    }
    el.querySelector('.ocrDb').textContent='原值 '+original;
@@ -342,7 +342,7 @@
   const p=state.parsed;
   const confirmed=[...p.base,...p.main,...p.extra].filter(row=>row.verifiedNumeric).length;
   modal('核對截圖辨識結果',
-   note('請先確認裝備名稱、強化後實際值與潛能。標成「請核對」的欄位預設不套用；修改數字後會選取該欄。')+
+   note('請先確認裝備名稱、強化後實際值與潛能。標成「請核對」的欄位也會預設勾選；如不使用，請取消勾選。')+
    (confirmed?note('另有 '+confirmed+' 個模糊數字經局部重讀確認，仍請對照原圖。'):'')+
    '<div class="ocrLayout"><div class="ocrImage"><img src="'+state.image+'" alt="匯入的裝備截圖"></div><div class="ocrFields">'+
    field('資料庫裝備',txtinput('id="ocrSearch" type="search"','','輸入部分名稱、錯字或裝備編號','搜尋裝備')+

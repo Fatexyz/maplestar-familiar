@@ -57,3 +57,10 @@ test('數字局部重讀只確認相同數值與單位',()=>{
  assert.equal(parser.confirmedNumber('+10',10,true),false);
  assert.equal(parser.confirmedNumber('',7,false),false);
 });
+
+test('色彩定位的附加區可接受標題近似字',()=>{
+ const main=parser.parseGroup('潛能屬性\n全屬性：+9%\nLUK：+14\n全屬性：+6%','main');
+ const extra=parser.parseGroup('遇加潛能屬性\nLUK：+39%\nLUK：+8\nLUK：+12','extra');
+ assert.deepEqual(main.map(x=>[x.key,x.value]),[['allP',9],['luk',14],['allP',6]]);
+ assert.deepEqual(extra.map(x=>[x.key,x.value]),[['lukP',3],['luk',8],['luk',12]]);
+});

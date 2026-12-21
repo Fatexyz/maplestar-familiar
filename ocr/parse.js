@@ -178,10 +178,10 @@
  }
  function parseGroup(text,group){
   const lines=String(text||'').split(/\r?\n/).filter(Boolean);
-  const header=lines.findIndex(line=>(group==='extra'?extraTitle:mainTitle)(line));
+  const header=lines.findIndex(line=>group==='extra'?extraTitle(line)||mainTitle(line):mainTitle(line));
   const values=[];
   for(const line of lines.slice(header>=0?header+1:0)){
-   if((group==='main'&&extraTitle(line))||(group==='extra'&&mainTitle(line)&&!extraTitle(line)))break;
+   if(group==='main'&&extraTitle(line))break;
    const value=stat(line,group);
    if(value)values.push(value);
    if(values.length===3)break;

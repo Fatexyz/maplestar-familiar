@@ -403,6 +403,7 @@ button .nativeUI,button .bossArt{vertical-align:middle}
 
 .moreLinks,.moreBookStats,.benefitPassives,.sourceDisclosure{margin:12px 0;padding:9px 12px;border:1px solid #dfe9e3;border-radius:10px}.moreLinks summary,.moreBookStats summary,.benefitPassives summary,.sourceDisclosure summary{cursor:pointer;color:#316c54;font-weight:700}.moreLinks .perks{margin-top:12px}.moreBookStats .effectFields{margin-top:12px}.benefitPassives .nativeCard{margin-top:10px}.sourceDisclosure .source{margin-top:8px}@media(max-width:600px){.moreLinks,.moreBookStats,.benefitPassives,.sourceDisclosure{padding:8px 10px}}
 .ocrScope{display:flex;align-items:center;gap:8px;margin:9px 0 5px;color:#425b51;font-size:13px}.ocrScope input{width:auto;flex:0 0 auto}.ocrFields #ocrSearchStatus{display:block;min-height:18px;margin:3px 0 6px}
+.whatIfPage{max-width:1160px;margin:auto}.whatIfPage>.sub{margin:10px 0 16px}.whatIfTop{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}.whatIfTop>.field{min-width:min(100%,290px);flex:1 1 290px}.whatIfActions{display:flex;gap:8px;flex-wrap:wrap}.whatIfGroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));align-items:start;gap:14px;margin:18px 0}.whatIfGroup{min-width:0;border:1px solid #dce7e1;border-radius:13px;background:#fbfdfb;padding:12px}.whatIfGroup summary{cursor:pointer;font-weight:700;color:#23483b;padding:3px 0}.whatIfColumns,.whatIfRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,88px) minmax(70px,88px);gap:8px;align-items:center}.whatIfColumns{color:#597268;font-size:12px;text-align:center;padding:12px 0 6px}.whatIfColumns b:first-child{text-align:left}.whatIfRow{border-top:1px solid #e8eeea;padding:8px 0;font-size:13px}.whatIfRow span{min-width:0;overflow-wrap:anywhere}.whatIfRow small{display:block;color:#71837b;font-size:11px}.whatIfRow input{width:100%;min-width:0;text-align:right}.whatIfCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.whatIfCard{display:grid;gap:5px;padding:15px;border:1px solid #dce7e1;border-radius:12px;background:#f7fbf8}.whatIfCard small,.whatIfCard span{color:#61766c}.whatIfCard strong{font-size:clamp(20px,3vw,28px);line-height:1.2}.whatIfCard strong.stepDown{color:#af4e4e}.whatIfCard strong.stepUp{color:#157659}#whatIfResults .tabscroll{margin-top:12px}@media(max-width:640px){.whatIfPage{padding:0}.whatIfGroups,.whatIfCards{grid-template-columns:1fr}.whatIfTop>.field{flex-basis:100%}.whatIfColumns,.whatIfRow{grid-template-columns:minmax(0,1fr) 74px 74px;gap:6px}}
 </style>
 </head>
 <body>
@@ -790,6 +791,7 @@ function retireUnsupportedSlots(c){
  if(count)c.retiredSlotCount=(c.retiredSlotCount||0)+count
 }
 function prepareBuild(c){
+ c.whatIf??=emptyWhatIf(c.bossIndex)
  for(const [index,fight] of c.fights.entries()){fight.rotation??=[];if(index<5&&(!Number.isFinite(fight.health)||fight.health<=0))fight.health=chiefs[index][3]}
  c.petBag??=[...new Set(c.teams.flatMap(t=>t.pets).filter(Boolean))]
  refreshMissingEquipment(c)
@@ -1166,9 +1168,12 @@ const blankTeam=(picks=['','',''],name='')=>({id:uid(),name,mode:'pets',picks,ex
 function newCard(fid,lines=[]){const kind=F.get(fid)[2];return {id:uid(),fid,kind,name:'',price:0,lines:lines.concat(zeroLines()).slice(0,3)}}
 function fight(d,h=0){return {def:d,debuff:0,skillIed:0,seconds:30,record:0,health:h,cap:0,duty:100,seg:0,ratio:0,min:0,max:0,skill:'',lv:0,model:'record',rotation:[]}}
 const rawDefaults={flat:0,str:0,dex:0,int:0,luk:0,strP:0,dexP:0,intP:0,lukP:0,final:0};
+const whatIfKeys=['atk','flat','boss','dmg','iedLine','debuff','finalLine','crit','lo','hi','mainStat','mainPct','subStat','subPct','all','allP'];
+const whatIfBounds=key=>['iedLine','debuff'].includes(key)?[-99,99]:key==='finalLine'?[-99,9999]:[-9999,9999];
+function emptyWhatIf(bossIndex=0){return {bossIndex,a:{},b:{}}}
 function profile(name,mode='panel'){
  const t=blankTeam(undefined,mode==='gear'?'目前配裝':'目前面板')
- return {buffs:{solo:[],team:[]},inventory:[],plans:{gear:[],family:[],benefit:[]},id:uid(),name,mode,job:0,attr:'luk',sub:'dex',aux:'',power:'pad',base:{...rawDefaults,...empty(),lo:120,hi:150,crit:5,buff:20},scene:'solo',round:'cache',focus:t.id,ref:t.id,anchor:'',sort:'gain',cards:[],petBag:[],teams:[t],bossIndex:0,fights:chiefs.map(b=>fight(b[1],b[3])),budget:0,ideas:defaultIdeas()}
+ return {buffs:{solo:[],team:[]},inventory:[],plans:{gear:[],family:[],benefit:[]},id:uid(),name,mode,job:0,attr:'luk',sub:'dex',aux:'',power:'pad',base:{...rawDefaults,...empty(),lo:120,hi:150,crit:5,buff:20},scene:'solo',round:'cache',focus:t.id,ref:t.id,anchor:'',sort:'gain',cards:[],petBag:[],teams:[t],bossIndex:0,whatIf:emptyWhatIf(),fights:chiefs.map(b=>fight(b[1],b[3])),budget:0,ideas:defaultIdeas()}
 }
 function oldExampleText(c){
  const ids=new Map(),tag=s=>{if(!ids.has(s))ids.set(s,'#'+ids.size)}
@@ -1492,6 +1497,11 @@ function valid(d){
   if(c.level!=null){test(Number.isInteger(c.level)&&c.level>=1);capLevel(c)}
   if(c.alloc!=null)test(['str','dex','int','luk'].every(k=>Number.isInteger(c.alloc[k])&&c.alloc[k]>=1&&c.alloc[k]<=3000))
   if(c.partyCrit!=null)test(isN(c.partyCrit)&&c.partyCrit<=100)
+  if(c.whatIf!=null){
+   const w=c.whatIf;test(w&&typeof w==='object'&&!Array.isArray(w)&&Number.isInteger(w.bossIndex)&&chiefs[w.bossIndex])
+   for(const side of ['a','b'])test(w[side]&&typeof w[side]==='object'&&!Array.isArray(w[side])&&
+    Object.entries(w[side]).every(([key,value])=>whatIfKeys.includes(key)&&typeof value==='number'&&Number.isFinite(value)&&value>=whatIfBounds(key)[0]&&value<=whatIfBounds(key)[1]))
+  }
   checkList(c.cards);checkList(c.teams,1);initPlans(c)
   if(c.confirmed!=null){test(typeof c.confirmed==='object'&&!Array.isArray(c.confirmed));for(const [job,list]of Object.entries(c.confirmed))test(Object.hasOwn(jobRules,job)&&Array.isArray(list)&&list.every(v=>G.has(v)))}
   test(goodName(c.name)&&['cache','merged','separate','decimal'].includes(c.round)&&['solo','team','full'].includes(c.scene)&&['eff','price','gain'].includes(c.sort))
@@ -2280,6 +2290,83 @@ function compareStats(r){
   const pt=['main','sub','flat','points','raw','value'].includes(k),mult=k==='keep'?100:1,old=b[k]*mult,v=x[k]*mult,d=v-old,ff=n=>pt?fmt(n,6):fmtP(n)
   return [name,ff(old),ff(v),Math.abs(d)<1e-9?'—':(d>0?'+':'')+fmt(d,5)+(pt?'':' 個百分點')]
  }))
+}
+function whatIfGroups(c){
+ const attack=c.power==='mad'?'魔攻':'物攻'
+ return [
+  ['攻擊與首領',[
+   ['atk',attack+'加成','百分點'],['flat','固定'+attack,'點'],['boss','BOSS 傷害','百分點'],
+   ['dmg','總傷害','百分點'],['iedLine','新增／移除單條無視','%'],['debuff','對王降防變化','百分點'],['finalLine','新增／移除最終傷害','%']]],
+  ['爆擊',[[ 'crit','爆擊率','百分點'],['lo','最小爆傷','百分點'],['hi','最大爆傷','百分點']]],
+  ['屬性',[[ 'mainStat',K[c.attr]+'固定值','點'],['mainPct',K[c.attr]+'加成','百分點'],
+   ['subStat',K[c.sub]+'固定值','點'],['subPct',K[c.sub]+'加成','百分點'],
+   ['all','全屬性固定值','點'],['allP','全屬性加成','百分點']]]
+ ]
+}
+function whatIfSources(c,source,changes){
+ const x={...source}
+ for(const [key,value]of Object.entries(changes)){
+  if(!value)continue
+  if(key==='iedLine'){
+   const remaining=100-(x.ied||0)
+   x.ied=100-(value>=0?remaining*(1-value/100):remaining/(1+value/100))
+  }else if(key==='finalLine'){
+   const original=1+(x.final||0)/100
+   x.final=100*((value>=0?original*(1+value/100):original/(1-value/100))-1)
+  }else{
+   const target=({mainStat:c.attr,mainPct:c.attr+'P',subStat:c.sub,subPct:c.sub+'P'})[key]||key
+   x[target]=(x[target]||0)+value
+  }
+ }
+ return x
+}
+function whatIfResult(c){
+ const data=c.whatIf,comparison=compare(c,data.bossIndex),currentState=comparison.active
+ const anchor=c.mode==='panel'?panelSubtract(c,currentState.t,comparison.a):comparison.a
+ const evaluate=changes=>{
+  const result=derive(c,whatIfSources(c,currentState.x,changes),anchor,comparison.foe,comparison.rf)
+  result.t=currentState.t;result.issue=outputIssue(c,result)
+  return result
+ }
+ return {currentState,a:evaluate(data.a),b:evaluate(data.b),foe:comparison.foe}
+}
+function renderWhatIfResults(){
+ const target=$('whatIfResults');if(!target)return
+ const c=current(),r=whatIfResult(c),currentState=r.currentState
+ const gain=(state,reference)=>state.issue||reference.issue||
+  [state,reference].some(row=>row.faults?.some(text=>text.includes('不合理')))?null:rel(state.value,reference.value)
+ const show=n=>n==null?'無法計算':(n>=0?'+':'')+fmt(n,2)+'%'
+ const card=(name,state,reference)=>{
+  const value=gain(state,reference),tone=value==null?'':value<0?' stepDown':' stepUp'
+  return '<div class="whatIfCard"><small>'+esc(name)+'</small><strong class="'+tone+'">'+show(value)+'</strong><span>'+(value==null?'請核對基準':'相對單體傷害')+'</span></div>'
+ }
+ const metric=(name,key,unit='%')=>[name,...[currentState,r.a,r.b].map(state=>key==='keep'?pct(state.keep*100,2):unit==='點'?fmt(state[key]||0,3):pct(state[key]||0,2))]
+ const rows=[metric(c.power==='mad'?'魔攻加成':'物攻加成','atk'),metric('固定攻擊','flat','點'),
+  metric(K[c.attr],'main','點'),metric('BOSS 傷害','boss'),metric('總傷害','dmg'),
+  metric('面板無視','ied'),metric('對王有效無視','effective'),metric('爆擊率','crit'),
+  metric('最小爆傷','lo'),metric('最大爆傷','hi'),metric('防禦後保留率','keep')]
+ const issues=[...new Set([currentState.issue?.text,r.a.issue?.text,r.b.issue?.text,...currentState.faults,...r.a.faults,...r.b.faults].filter(Boolean))]
+ target.innerHTML=div('whatIfCards',card('方案 A 相對目前',r.a,currentState)+card('方案 B 相對目前',r.b,currentState)+card('方案 B 相對 A',r.b,r.a))+
+  (issues.length?div('caution',issues.map(esc).join('。')):'')+
+  table(['屬性','目前','方案 A','方案 B'],rows,true)+
+  note('以上為同一角色、同一戰鬥情境、同一目標 BOSS 的理想單體相對傷害；不代表實際每秒傷害。')
+}
+function whatIfPage(){
+ const c=current(),w=c.whatIf
+ const input=(side,key,label,unit)=>{
+  const value=w[side][key]||0,[min,max]=whatIfBounds(key)
+  return '<input type="number" step="any" min="'+min+'" max="'+max+'" placeholder="±0" value="'+(value||'')+'" data-what-if="'+side+'" data-what-key="'+key+'" aria-label="方案 '+side.toUpperCase()+' · '+esc(label)+'（'+unit+'）">'
+ }
+ const groups=whatIfGroups(c).map(([name,rows],group)=>'<details class="whatIfGroup" '+(!group?'open':'')+'><summary>'+name+'</summary>'+
+  '<div class="whatIfColumns"><b>屬性變化</b><b>方案 A</b><b>方案 B</b></div>'+
+  rows.map(([key,label,unit])=>'<div class="whatIfRow"><span>'+esc(label)+'<small>'+unit+'</small></span>'+input('a',key,label,unit)+input('b',key,label,unit)+'</div>').join('')+'</details>').join('')
+ $('special').innerHTML=div('whatIfPage',head('chart','屬性變化對比',B('nav','返回配裝','back','btn','calc'))+
+  note('以「'+esc(nameOf(curTeam(),c))+'」的目前機體與已套用增益為基準。兩套方案可各填正數或負數；只做試算，不更動配裝。面板模式無需登記裝備。')+
+  div('whatIfTop',field('比較目標 BOSS',select('id="whatIfBoss"','比較目標 BOSS',chiefs.map((boss,i)=>[String(i),boss[0]]),String(w.bossIndex)))+
+   div('whatIfActions',B('whatIfClear','清空 A','reset','textbtn','a')+B('whatIfClear','清空 B','reset','textbtn','b')))+
+  note('攻擊、B 傷、總傷與屬性加成填百分點；固定值填點數。無視與最終傷害填單條詞條的數值，負數表示移除同數值詞條。')+
+  div('whatIfGroups',groups)+'<div id="whatIfResults"></div>')
+ renderWhatIfResults()
 }
 function live(){
  const c=current(),r=compare(c),x=r.active,b=r.ref;
@@ -3437,6 +3524,7 @@ function help(){
  $('help').innerHTML=head('book','配裝計算說明',B('nav','返回配裝','back','btn','calc'))+
  '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。新增裝備時可選擇圖片檔，或貼上剪貼板截圖：資料庫固定提供基礎屬性，圖片只辨識強化後實際值及潛能，核對後才加入背包。楓星只有一個墜飾和一個圖騰欄位；套服與上衣、褲裙互斥。寵物裝備在寵物分頁管理，造型武器、騎寵、鞍座及採集工具不參與配裝計算。</p>'+
  '<h3>面板模式</h3><p>只需輸入目前面板。在詞條試算分別填入移除與新增的加成，已包含在面板的數值請勿再次加入。兩個模式分開儲存。</p>'+
+ '<h3>屬性變化對比</h3><p>以目前角色與已套用增益為基準，在方案 A、B 填入可正可負的屬性變化，不需新增裝備或複製方案。目標 BOSS 可在頁內獨立切換。攻擊、B 傷、總傷與屬性加成填百分點；無視與最終傷害填單條詞條數值，負數表示移除同數值的一條詞條。結果只表示理想單體相對傷害，不是實測每秒傷害；遇到無視不足或基礎數值缺失會提示。</p>'+
  '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。本職可維持的增益預設啟用；幻影另預設竊取激勵與鬥氣集中（鬥氣暫按五層），未達五層時可停用。已套用的技能數值依技能資料固定，只有自訂增益可在獨立視窗編輯。組隊可不限人數新增隊員職業，預覽後一鍵套用可分享的增益；同類優先保留本職，幻影竊取與正版重疊時選可分享的正版。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
  '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。打王頁可直接切換結果、目標設定、技能設定及時間軸。單人按預填血量及可編輯的技能施放秒數估算木樁擊殺時間；特殊連段與實際延遲需自行修正。組隊在輸出設定填時間與實測傷害；未填實測時以每 100 億換算，不代表實際秒傷。</p>'+
  '<h3>職業被動與套裝</h3><p>逐件配裝預設啟用職業常駐被動，以滿級數值試算，未學項目可在戰鬥增益關閉。角色祝福依實際等級另設，只取較高者。指定攻擊、條件觸發和未能核定的效果不直接加入全域面板。部分裝備仍缺基礎值。選裝時可勾選「只看可帶入數值」。標示「待補數值」時可依實物填入，再到「基礎值設定」按「記住基礎值」，下次新增同款就會自動帶入。套裝只計入具備完整數值的組別，名稱與件數可在「套裝查詢」查看。</p>'+
@@ -3450,13 +3538,13 @@ function draw(){
  document.body.classList.remove('noProfile');$('startHere').hidden=true;$('saved').hidden=false
  const gearMode=current().mode==='gear';$('studio').classList.toggle('modeCompact',!gearMode)
  $('mobileBar').innerHTML='<button data-go="quickNav" data-id="profile">面板</button><button data-go="quickNav" data-id="gear">'+(gearMode?'裝備':'詞條試算')+'</button><button data-go="editTab" data-id="pet">寵物</button><button data-go="editTab" data-id="'+(gearMode?'stats':'diff')+'">前後對照</button>'
- $('nav').innerHTML=[['calc',gearMode?'sliders':'panel','我的配裝'],...(gearMode?[['inventory','box','背包']]:[]),['buffs','star','戰鬥增益'],['plans','chart','方案比較'],['boss','target','打王預測'],['help','book','說明']].map(([id,k,n])=>button('nav',k,n,'','data-id="'+id+'"'+((view===id||id==='calc'&&view==='lib')?' aria-current="page"':''))).join('')
+ $('nav').innerHTML=[['calc',gearMode?'sliders':'panel','我的配裝'],...(gearMode?[['inventory','box','背包']]:[]),['buffs','star','戰鬥增益'],['plans','chart','方案比較'],['whatIf','chart','屬性對比'],['boss','target','打王預測'],['help','book','說明']].map(([id,k,n])=>button('nav',k,n,'','data-id="'+id+'"'+((view===id||id==='calc'&&view==='lib')?' aria-current="page"':''))).join('')
  if(view!=='lib')$('lib').replaceChildren()
  if(view!=='calc'){$('profile').replaceChildren();$('rank').replaceChildren();$('edit').replaceChildren()}
- if(!['boss','buffs'].includes(view))$('special').replaceChildren()
+ if(!['boss','buffs','whatIf'].includes(view))$('special').replaceChildren()
  if(view!=='help')$('help').replaceChildren()
- $('studio').hidden=view!=='calc';$('planDesk').hidden=view!=='plans';$('mobileBar').hidden=view!=='calc';$('calcPage').hidden=!['calc','plans'].includes(view);$('lib').hidden=view!=='lib';$('special').hidden=!['boss','buffs'].includes(view);$('help').hidden=view!=='help'
- if(view==='calc'){panel();editor()}else if(view==='plans'){rank();if($('roleBanner'))$('roleBanner').hidden=true}else if(view==='lib')library();else if(view==='boss')bossPage();else if(view==='buffs')buffPage();else help()
+ $('studio').hidden=view!=='calc';$('planDesk').hidden=view!=='plans';$('mobileBar').hidden=view!=='calc';$('calcPage').hidden=!['calc','plans'].includes(view);$('lib').hidden=view!=='lib';$('special').hidden=!['boss','buffs','whatIf'].includes(view);$('help').hidden=view!=='help'
+ if(view==='calc'){panel();editor()}else if(view==='plans'){rank();if($('roleBanner'))$('roleBanner').hidden=true}else if(view==='lib')library();else if(view==='boss')bossPage();else if(view==='buffs')buffPage();else if(view==='whatIf')whatIfPage();else help()
 }
 function saveDraw(){save();draw()}
 function jump(){if(view==='calc')$('edit').scrollIntoView({block:'start'});else goTop()}
@@ -3493,6 +3581,16 @@ function mutate(path,v){
  parent[k]=v
 }
 function setRole(c){db.who=c.id;view='calc';subtab='gear';more=c.mode==='gear';folder=0;sectionOpen=false;saveDraw();goTop()}
+function changeWhatIfInput(el){
+ const c=current(),side=el.dataset.whatIf,key=el.dataset.whatKey
+ if(view!=='whatIf'||!['a','b'].includes(side)||!whatIfKeys.includes(key))return
+ const number=el.value===''?0:Number(el.value)
+ if(!Number.isFinite(number))return
+ const [min,max]=whatIfBounds(key),value=Math.max(min,Math.min(max,number))
+ if(value) c.whatIf[side][key]=value;else delete c.whatIf[side][key]
+ if(value!==number)el.value=String(value)
+ save();renderWhatIfResults()
+}
 function changedInput(el){
  if(el.dataset.eqField){updateItemField(el);return}
  if(el.id==='searchBuff'){optionFilter.q=el.value;optionFilter.limit=12;optionFilter.offset=0;renderBuffChoices();return}
@@ -3526,7 +3624,7 @@ function changedInput(el){
   }
  }else if(view==='boss')liveBoss();else if(view==='buffs')liveBuffs();
 }
-document.addEventListener('input',e=>{if(e.target.id==='rawStats'){previewPaste();return}if(e.target.tagName==='INPUT'&&e.target.type!=='file')changedInput(e.target)})
+document.addEventListener('input',e=>{if(e.target.id==='rawStats'){previewPaste();return}if(e.target.dataset?.whatIf){changeWhatIfInput(e.target);return}if(e.target.tagName==='INPUT'&&e.target.type!=='file')changedInput(e.target)})
 document.addEventListener('focusout',e=>{
   if(e.target.dataset?.eqField&&modalAction==='gear'&&gearAt(activeItem)){syncGearNumbers(gearAt(activeItem));return}
   if(e.target.dataset?.bind?.startsWith('g.actual.')&&e.target.value===''&&modalAction==='gear'&&activeItem){
@@ -3537,6 +3635,8 @@ document.addEventListener('focusout',e=>{
 document.addEventListener('focusin',e=>{if(e.target.type==='number')e.target.select()})
 document.addEventListener('change',e=>{
  const el=e.target, path=el.dataset.bind,c=current(),t=curTeam()
+ if(el.dataset.whatIf){changeWhatIfInput(el);return}
+ if(el.id==='whatIfBoss'){c.whatIf.bossIndex=Math.max(0,Math.min(chiefs.length-1,+el.value||0));save();renderWhatIfResults();return}
  if(el.dataset.rosterSlot!=null){c.partyJobs[+el.dataset.rosterSlot]=Number(el.value)||0;save();renderRosterPreview();return}
  if(el.dataset.eqField){if(el.validity.badInput||!el.validity.valid)syncGearNumbers(gearAt(activeItem));return}
  if(el.type==='number'){if(el.value!==''&&!el.validity.valid){el.value=String(Math.min(+el.max,Math.max(0,el.valueAsNumber||0)));if(el.step==='1')el.value=String(Math.floor(+el.value));changedInput(el)}return}
@@ -3591,6 +3691,7 @@ document.addEventListener('click',e=>{
  const {go,id}=b.dataset,c=current(),t=curTeam()
  switch(go){
  case 'nav':if(id==='buffs'){optionFilter=newBuffFilter();buffTab='applied'}if(id==='boss')bossTab='result';if(id==='inventory'){if(view!=='calc'){view='calc';subtab='gear';draw()}openBag();break}if(id==='calc'&&view==='lib')subtab='family';view=id;clearSearch();libMode='catalog';draw();goTop();break
+ case 'whatIfClear':if(['a','b'].includes(id)){c.whatIf[id]={};save();whatIfPage()}break
  case 'start':roleModal(id);break
  case 'wipeAsk':resetPrompt();break
  case 'wipeStorage':wipeAll();break
