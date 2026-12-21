@@ -2,7 +2,8 @@
  'use strict';
  let state=null,epoch=0,loader=null;
  const url=p=>new URL('./ocr/'+p,document.baseURI).href;
- const catalogue=()=>equip.filter(a=>canWear(current(),a,state.slot||slotFor(a[0])));
+ const catalogue=()=>equip.filter(a=>!nonCombatSlots.has(slotFor(a[0]))&&
+  (state.slot||slotFor(a[0])!=='pet')&&canWear(current(),a,state.slot||slotFor(a[0])));
  const safeValue=v=>Number.isFinite(v)?String(v):'';
  const candidateRow=(a,i)=>gearName(a)+'　'+metaOf(a)+(i?' · 同名第 '+(i+1)+' 款':'');
  function loadEngine(){
@@ -50,6 +51,19 @@
   }catch(error){
    if(token===epoch)progress('辨識失敗：'+(error?.message||'請重試，或從裝備庫手動新增'));
   }finally{if(worker)await worker.terminate()}
+ }
+ async function pasteClipboard(){
+  if(!navigator.clipboard?.read){toast('此瀏覽器無法用按鈕讀取圖片，請在裝備庫按 ⌘V／Ctrl+V');return}
+  try{
+   const items=await navigator.clipboard.read();
+   for(const item of items){
+    const type=item.types.find(value=>value.startsWith('image/'));
+    if(!type)continue;
+    const blob=await item.getType(type);
+    await recognize(new File([blob],'剪貼板裝備截圖',{type}));return;
+   }
+   toast('剪貼板沒有圖片，請先複製裝備截圖');
+  }catch(error){toast('無法讀取剪貼板圖片，請按 ⌘V／Ctrl+V 或選擇圖片檔')}
  }
  function currentItem(){return state?.chosen?G.get(state.chosen):null}
  function baseValues(){return currentItem()?.[2]?.[0]||null}
@@ -141,6 +155,7 @@
  document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-go]');if(!button)return;
   if(button.dataset.go==='ocrChoose')document.getElementById('ocrFile')?.click();
+  if(button.dataset.go==='ocrPaste')pasteClipboard();
   if(button.dataset.go==='ocrBack'&&state){const {slot,query}=state;if(state.image)URL.revokeObjectURL(state.image);state=null;epoch++;equipmentFinder(slot,query)}
   if(button.dataset.go==='ocrApply')apply();
  });
@@ -148,6 +163,12 @@
   const el=e.target;
   if(el.id==='ocrFile'&&el.files?.[0])recognize(el.files[0]);
   if(el.id==='ocrCatalog'&&state){state.chosen=Number(el.value)||null;updateBase()}
+ });
+ document.addEventListener('paste',e=>{
+  if(modalAction!=='finder'&&modalAction!=='ocrPreview')return;
+  const file=[...(e.clipboardData?.files||[])].find(item=>item.type.startsWith('image/'))||
+   [...(e.clipboardData?.items||[])].find(item=>item.type.startsWith('image/'))?.getAsFile();
+  if(file){e.preventDefault();recognize(file)}
  });
  document.addEventListener('input',e=>{
   const el=e.target;

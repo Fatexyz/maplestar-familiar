@@ -392,6 +392,10 @@ button .nativeUI,button .bossArt{vertical-align:middle}
 .bestList{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}.bestLine{min-width:0;padding:12px;border:1px solid #dce8e2;border-radius:10px;background:#fff}.bestLine b{display:block;overflow-wrap:anywhere}.bestLine .sub{margin:7px 0}.bestLine .hint{display:block;color:#667b71}.bestTotal{padding:12px 14px;border-radius:10px;background:#eaf5ef}.bestTotal .sub{margin:6px 0 0}.bestTotal b{color:#205d4c}@media(max-width:550px){.bestList{grid-template-columns:1fr}}
 
 .rosterPanel{margin:15px 0;padding:16px;border:1px solid #d8e6df;border-radius:14px;background:#f8fcfa}.rosterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}.rosterGrid select{width:100%}.rosterBuffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}.rosterBuffs>div{min-width:0;padding:9px 11px;border:1px solid #dce8e2;border-radius:10px;background:#fff}.rosterBuffs b{display:block}.rosterBuffs .sub{margin:5px 0}.rosterBuffs .hint{display:block;color:#6a7f75}@media(max-width:550px){.rosterPanel{padding:11px}.rosterGrid,.rosterBuffs{grid-template-columns:1fr}}
+
+@media(max-width:600px){.bagHeader{flex-wrap:wrap;gap:9px}.bagHeader>.row{min-width:0;flex-wrap:wrap}.bagHeader>.row:first-child,.bagHeader>.row:last-child{width:100%;flex:1 1 100%}.bagHeader>.row:last-child{justify-content:flex-start}.bagHeader>.row:last-child>button{flex:0 0 auto;white-space:normal}}
+
+.buffOverview{flex-wrap:wrap}.buffOverview .sub{flex:1 1 230px;min-width:0;overflow-wrap:anywhere}.buffOverview .textbtn{flex:0 0 auto;min-width:max-content}
 </style>
 </head>
 <body>
@@ -466,11 +470,14 @@ const infoStats=x=>Object.entries(x||{}).filter(([k,v])=>K[k]&&v&&k!=='price').m
 const jobs=[
  ['幻影俠盜','luk','dex',2412],['英雄','str','dex',112],['聖騎士','str','dex',122],['黑騎士','str','dex',132],['火毒大魔導士','int','luk',212],['冰雷大魔導士','int','luk',222],['主教','int','luk',232],['箭神','dex','str',312],['神射手','dex','str',322],['夜使者','luk','dex',412],['暗影神偷','luk','dex',422],['影武者','luk','dex',434],['拳霸','str','dex',512],['槍神','dex','str',522],['重砲指揮官','str','dex',532],['聖魂劍士','str','dex',1111],['烈焰巫師','int','luk',1211],['破風使者','dex','str',1311],['暗夜行者','luk','dex',1411],['閃雷悍將','str','dex',1511],['狂狼勇士','str','dex',2112],['龍魔導士','int','luk',2218],['精靈遊俠','dex','str',2312],['夜光','int','luk',2712],['惡魔殺手','str','dex',3112],['煉獄巫師','int','luk',3212],['狂豹獵人','dex','str',3312],['機甲戰神','dex','str',3512],['劍豪','str','dex',4112],['陰陽師','int','luk',4212],['菖蒲','dex','str',4912],['凱撒','str','dex',6112],['其他職業','str','dex',0]];
 const chiefs=[['白髮希拉',180,'困難希拉本體資料值 1000 億；可自行調整',1000],['森蘭丸',200,'五段本體合計 105 億；不含結束演出用怪物',105],['女皇（西格諾斯）',70,'西格諾斯本體 21 億；不含召喚騎士',21],['混沌皮卡啾（混沌皮卡丘）',180,'本體十四段合計 588 億；雕像防禦率不同，另計',588],['皮卡啾（皮卡丘）',70,'一般皮卡啾本體 21 億；不含雕像',21],['其他首領',100,'自行填入防禦率與血量',0]];
-const slots={w:'主武器',s:'副武器',em:'標誌',hat:'帽子',overall:'套服',top:'上衣',pants:'褲裙',glove:'手套',shoe:'鞋子',cape:'披風',shoulder:'肩飾',belt:'腰帶',face:'臉飾',eye:'眼飾',ear:'耳環',neck:'墜飾一',neck2:'墜飾二',ring1:'戒指一',ring2:'戒指二',ring3:'戒指三',ring4:'戒指四',medal:'勳章',title:'稱號',badge:'胸章',pocket:'口袋',totem1:'圖騰一',totem2:'圖騰二',totem3:'圖騰三',heart:'心臟',android:'機器人',pet1:'寵物裝一',pet2:'寵物裝二',pet3:'寵物裝三',look:'造型武器',ride:'騎寵',saddle:'鞍座',engine:'引擎',arm:'機甲手臂',leg:'機甲腿部',frame:'機甲機身',chip:'電晶體',mask:'龍面具',dragon:'龍墜飾',wing:'龍之翼',tail:'龍尾巴',tool:'採集工具'};
-const groups=[['武器',['w','s','em']],['防具',['hat','overall','top','pants','glove','shoe','cape','shoulder','belt']],['飾品',['face','eye','ear','neck','neck2','ring1','ring2','ring3','ring4','medal','title','badge','pocket']],['其他部位',Object.keys(slots).slice(25)]];
+const slots={w:'主武器',s:'副武器',em:'標誌',hat:'帽子',overall:'套服',top:'上衣',pants:'褲裙',glove:'手套',shoe:'鞋子',cape:'披風',shoulder:'肩飾',belt:'腰帶',face:'臉飾',eye:'眼飾',ear:'耳環',neck:'墜飾',ring1:'戒指一',ring2:'戒指二',ring3:'戒指三',ring4:'戒指四',medal:'勳章',title:'稱號',badge:'胸章',pocket:'口袋',totem:'圖騰',heart:'心臟',android:'機器人',pet1:'寵物裝一',pet2:'寵物裝二',pet3:'寵物裝三',engine:'引擎',arm:'機甲手臂',leg:'機甲腿部',frame:'機甲機身',chip:'電晶體',mask:'龍面具',dragon:'龍墜飾',wing:'龍之翼',tail:'龍尾巴'};
+const standardGroups=[['武器',['w','s','em']],['防具',['hat','overall','top','pants','glove','shoe','cape','shoulder','belt']],['飾品',['face','eye','ear','neck','ring1','ring2','ring3','ring4','medal','title','badge','pocket']]];
+const groups=[...standardGroups,['其他部位',Object.keys(slots).filter(k=>!standardGroups.some(([,items])=>items.includes(k))&&!/^pet[123]$/.test(k))]];
 const slotTypes={100:'hat',101:'face',102:'eye',103:'ear',104:'top',105:'overall',106:'pants',107:'shoe',108:'glove',109:'s',110:'cape',111:'ring',112:'neck',113:'belt',114:'medal',115:'shoulder',116:'pocket',118:'badge',119:'em',120:'totem',134:'s',135:'s',150:'tool',151:'tool',161:'engine',162:'arm',163:'leg',164:'frame',165:'chip',166:'android',167:'heart',170:'look',180:'pet',190:'ride',191:'saddle',194:'mask',195:'dragon',196:'wing',197:'tail',370:'title'};
 function slotFor(id){return slotTypes[Math.floor(id/10000)]||'w'}
 const slotOk=(slot,row)=>slot.replace(/[0-9]/g,'')===slotFor(row[0])||slot==='s'&&Math.floor(row[0]/10000)===155;
+const nonCombatSlots=new Set(['look','ride','saddle','tool']);
+const retiredSlotKeys=new Set(['neck2','totem1','totem2','totem3','look','ride','saddle','tool']);
 const typeFor=id=>({121:'閃耀之杖',130:'單手劍',131:'單手斧',132:'單手棍',133:'短劍',134:'雙刀',135:'副武器',136:'手杖',137:'短杖',138:'長杖',139:'火繩槍劍',140:'雙手劍',141:'雙手斧',142:'雙手棍',143:'槍',144:'矛',145:'弓',146:'弩',147:'拳套',148:'指虎',149:'火槍',152:'雙弩槍',153:'加農砲',154:'太刀',155:'扇子'})[Math.floor(id/10000)]||slots[slotFor(id)]||slots[slotFor(id)+'1'];
 
 /* 系別遮罩只套用在有來源的項目。再以職業專用武器與部位縮小範圍。 */
@@ -601,7 +608,7 @@ function totalPetGear(c,t){
  return x
 }
 
-const activeGear=(c,t)=>Object.entries(t?.gear||{}).filter(([pos,g])=>canWear(c,G.get(g.id),pos)&&petAllows(t,pos,g.id))
+const activeGear=(c,t)=>{const overall=t?.gear?.overall,usingSuit=!!overall&&canWear(c,G.get(overall.id),'overall');return Object.entries(t?.gear||{}).filter(([pos,g])=>Object.hasOwn(slots,pos)&&!(usingSuit&&['top','pants'].includes(pos))&&canWear(c,G.get(g.id),pos)&&petAllows(t,pos,g.id))}
 const isMissing=g=>g&&G.get(g.id)?.[2]?.[4]!=='cache'&&!Object.keys(g.base).length&&!Object.keys(g.actual||{}).length
 const dupList=new Map(),variants=new Map()
 for(const a of equip){
@@ -634,6 +641,7 @@ const zeroLines=()=>[['',0],['',0],['',0]];
 
 // 背包每件裝備有獨立編號。舊存檔按完整數值合併，不合併同一套中同時穿著的兩件。
 function inventoryOf(c){return c.inventory??=[]}
+function visibleInventoryOf(c){return inventoryOf(c).filter(r=>!nonCombatSlots.has(slotFor(r.item.id)))}
 function bagEntry(c,id){return inventoryOf(c).find(row=>row.id===id)}
 function bagPart(slot){return typeof slot==='string'&&slot.startsWith('@')}
 function gearAt(slot){return bagPart(slot)?bagEntry(current(),slot.slice(1))?.item:curTeam().gear[slot]}
@@ -750,6 +758,30 @@ function refreshMissingEquipment(c){
   item.base=clone(source[0])
  }
 }
+function retireUnsupportedSlots(c){
+ if(c.mode!=='gear')return
+ let count=0
+ for(const gear of bagSets(c)){
+  if(gear.totem1){
+   if(!gear.totem)gear.totem=gear.totem1
+   else{const item=gear.totem1,inBag=bagEntry(c,item.bid);if(!inBag||itemIdentity(inBag.item)!==itemIdentity(item))putInBag(c,item,'舊欄位卸下');count++}
+   delete gear.totem1
+  }
+  for(const pos of ['neck2','totem2','totem3','look','ride','saddle','tool']){
+   const item=gear[pos];if(!item)continue
+   const inBag=bagEntry(c,item.bid)
+   if(!inBag||itemIdentity(inBag.item)!==itemIdentity(item))putInBag(c,item,'舊欄位卸下')
+   delete gear[pos];count++
+  }
+  if(gear.overall&&canWear(c,G.get(gear.overall.id),'overall'))for(const pos of ['top','pants']){
+   const item=gear[pos];if(!item)continue
+   const inBag=bagEntry(c,item.bid)
+   if(!inBag||itemIdentity(inBag.item)!==itemIdentity(item))putInBag(c,item,'套服衝突卸下')
+   delete gear[pos];count++
+  }
+ }
+ if(count)c.retiredSlotCount=(c.retiredSlotCount||0)+count
+}
 function prepareBuild(c){
  for(const [index,fight] of c.fights.entries()){fight.rotation??=[];if(index<5&&(!Number.isFinite(fight.health)||fight.health<=0))fight.health=chiefs[index][3]}
  c.petBag??=[...new Set(c.teams.flatMap(t=>t.pets).filter(Boolean))]
@@ -774,6 +806,7 @@ function prepareBuild(c){
   c.separated=true
  }
  if(c.mode==='gear'){
+  retireUnsupportedSlots(c)
   capLevel(c);c.anchor='';c.base=gearBase(c)
   if(!c.ref)c.ref=c.teams[0].id
   if(c.job!==0)for(const f of c.fights)f.model='record'
@@ -1453,7 +1486,7 @@ function valid(d){
   for(const row of c.inventory){
    test((row.origin==null||typeof row.origin==='string'&&/^[a-z0-9]{1,64}$/.test(row.origin))&&goodName(row.nick)&&row.item&&G.has(row.item.id)&&!row.item.bid)
    const entry=blankTeam(),slot=slotFor(row.item.id)
-   entry.gear[Object.hasOwn(slots,slot)?slot:slot+'1']=row.item
+   entry.gear[Object.hasOwn(slots,slot)||retiredSlotKeys.has(slot)?slot:slot+'1']=row.item
    extras.push(entry)
   }
   for(const k of ['gear','family','benefit']){
@@ -1485,7 +1518,7 @@ function valid(d){
    for(const [map,source]of [[t.book,books],[t.story,stories]])test(map&&Object.entries(map).every(([k,n])=>/^\d+$/.test(k)&&source[k]&&isN(n)))
    for(const [slot,g]of Object.entries(t.gear)){
     test(g.bid==null||typeof g.bid==='string'&&/^[a-z0-9]{1,64}$/.test(g.bid))
-    test(Object.hasOwn(slots,slot)&&G.has(g.id)&&slotOk(slot,G.get(g.id))&&isN(g.price)&&isN(g.process))
+    test((Object.hasOwn(slots,slot)||retiredSlotKeys.has(slot))&&G.has(g.id)&&slotOk(slot,G.get(g.id))&&isN(g.price)&&isN(g.process))
     stats(g.base);test(Object.keys(g.base).every(k=>Object.hasOwn(K,k)))
     if(g.actual!=null){stats(g.actual);test(Object.keys(g.actual).every(k=>Object.hasOwn(K,k)))}
     lines(g.main);lines(g.extra);lines(g.mores)
@@ -2240,11 +2273,12 @@ function warnings(r){
  if(view==='plans'&&r.active.issue)a.push(comparisonMessage(r.active).replace(/。$/,''))
  const missing=incompleteSets(current(),r.active.t);if(missing.length)a.push(missing.map(([k,g])=>esc(DATA.setLabels[k].name)+' '+g.length+' 件').join('、')+'分段數值未收錄，暫未計入套裝加成')
  if(shown.some(x=>x.skipped))a.push('不符職業、寵物或尚未確認的裝備暫停計入，原方案保留')
+ if(current().retiredSlotCount)a.push('舊版多出的欄位或與套服衝突的裝備已卸下，原物品保留在背包。請檢查配裝')
  if(r.active.famEstimate)a.push('萌獸有相同詞條跨來源進位，增傷為合計試算值。詳見萌獸搭配的折算明細')
  const incomplete=[...new Set(shown.flatMap(z=>activeGear(current(),z.t).map(([,g])=>g).filter(isMissing).map(g=>G.get(g.id)[1])))]
  if(incomplete.length)a.push('尚缺 '+esc(incomplete.slice(0,3).join('、'))+(incomplete.length>3?' 等 '+incomplete.length+' 件':'')+' 的基礎值，試算僅計入已知屬性')
  if(current().cards.some(q=>!q.fid))a.push('舊自訂卡已保留記錄，需到萌獸圖鑑重新對應才能計入。')
- return a.length?div('caution',a.join('。')+'。'):''
+ return a.length?div('caution',a.join('。')+'。'+(current().retiredSlotCount?B('dismissSlots','知道了','ok','textbtn'):'')):''
 }
 
 
@@ -2418,11 +2452,12 @@ function gearView(){
  const box=([label,arr],i)=>'<details class="group" data-group="'+i+'" '+(folder===i||i<3||arr.some(k=>ge[k])?'open':'')+'><summary>'+label+' <small>'+arr.filter(k=>ge[k]).length+' / '+arr.length+'</small>'+ic('down')+'</summary>'+
  div('gearList',arr.map(k=>{
   const g=ge[k],a=g&&G.get(g.id)
-  const cell='<button class="eqSlot '+(g?'filled':'')+'" data-go="gear" data-id="'+k+'">'+(g?art(a,true):'')+'<span class="slotLabel">'+slots[k]+'</span><b>'+(g?esc(bagCaption(c,g)):(petEquipment(k)&&!t.pets[+k.slice(-1)-1]?'先選寵物':'從背包選擇'))+'</b>'+(g?'<small>'+(!a[2]&&!Object.keys(g.base).length&&!Object.keys(g.actual||{}).length?'待補基礎值　':'')+esc(equipHighlights(c,itemTotal(g)))+'</small>':'')+ic(g?'edit':'add')+'</button>'
+  const cell='<button class="eqSlot '+(g?'filled':'')+'" data-go="gear" data-id="'+k+'">'+(g?art(a,true):'')+'<span class="slotLabel">'+slots[k]+'</span><b>'+(g?esc(bagCaption(c,g)):(['top','pants'].includes(k)&&ge.overall?'套服佔用 · 換穿會卸下套服':petEquipment(k)&&!t.pets[+k.slice(-1)-1]?'先選寵物':'從背包選擇'))+'</b>'+(g?'<small>'+(!a[2]&&!Object.keys(g.base).length&&!Object.keys(g.actual||{}).length?'待補基礎值　':'')+esc(equipHighlights(c,itemTotal(g)))+'</small>':'')+ic(g?'edit':'add')+'</button>'
   return g?div('gearPiece',cell+'<button type="button" class="singleTry" aria-label="試穿'+slots[k]+'" data-go="single" data-id="'+k+'">'+ic('swap')+'試穿</button>'):cell
  }).join(''))+'</details>'
  return div('eqToolbar',div('row',chips(jobs[c.job][0]+(jobno(c)?' · 已篩選':' · 全職業'))+B('manage','設定職業','','textbtn'))+
- div('row',B('single','單件試穿','swap','btn')+B('bag','背包 · '+inventoryOf(c).length,'box','btn')+B('catalogGear','新增裝備','add','btn primary')))+
+ div('row',B('single','單件試穿','swap','btn')+B('bag','背包 · '+visibleInventoryOf(c).length,'box','btn')+B('catalogGear','新增裝備','add','btn primary')))+
+ note('寵物裝備請到「寵物」分頁，從各寵物欄位選擇與編輯。')+
  (x.skipped?div('caution','有 '+x.skipped+' 件因職業或寵物不符暫停計算。'+B('storeInactive','另存並移除','save','textbtn')):'')+
  '<details class="eqTools"><summary>'+ic('down')+'裝備方案與工具'+(t.applied.gear?'　·　'+esc(c.plans.gear.find(p=>p.id===t.applied.gear)?.name||''):'')+'</summary>'+barPlans('gear')+
  div('row',B('sheet','批次填原值','clipboard','textbtn')+(jobno(c)?B('confirmedList','本職補登','','textbtn'):'')+B('gearClear','卸下全部','','textbtn danger'))+'</details>'+
@@ -2435,8 +2470,8 @@ function equipmentFinder(slot='',query=''){
  if(current().mode!=='gear')return
  tmp={kind:'equip',slot,q:query,limit:40,known:false}
  modalAction='finder'
- modal('新增裝備到背包',div('between bagHeader',div('row',chips(jobno(current())?jobs[current().job][0]:'所有職業')+note('依需求等級由高到低排列'))+div('row',B('ocrChoose','從截圖匯入','clipboard','btn')+B('bagBack','返回背包','back','textbtn')))+
- '<input id="ocrFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+div('finderbar',txtinput('id="searchDb" type="search"',query,'搜尋裝備、拼音或系列','搜尋裝備')+select('id="eqType"','部位篩選',[['','所有部位'],...Object.entries(slots).filter(([k])=>isSlotShown(current(),k))],slot))+
+ modal('新增裝備到背包',div('between bagHeader',div('row',chips(jobno(current())?jobs[current().job][0]:'所有職業')+note('依需求等級由高到低排列'))+div('row',B('ocrChoose','選擇圖片檔','clipboard','btn')+B('ocrPaste','貼上剪貼板圖片','clipboard','btn')+B('bagBack','返回背包','back','textbtn')))+
+ '<input id="ocrFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+note('也可在此視窗按 ⌘V／Ctrl+V 貼上裝備截圖。')+div('finderbar',txtinput('id="searchDb" type="search"',query,'搜尋裝備、拼音或系列','搜尋裝備')+select('id="eqType"','部位篩選',[['','所有部位'],...Object.entries(slots).filter(([k])=>isSlotShown(current(),k)&&(slot&&petEquipment(slot)?petEquipment(k):!petEquipment(k)))],slot))+
  '<div class="finderChoices">'+
  '<label class="knownFilter"><input type="checkbox" id="knownOnly" aria-label="只看可自動帶入數值的項目">只看可帶入數值</label><div id="finding" role="status"></div></div><div id="matches" class="matches"></div>',true)
  findResults();$('searchDb').focus()
@@ -2520,7 +2555,7 @@ function openBag(slot='',q=''){
 }
 function renderBag(){
  const preview=trialSource(),{slot,q,limit}=bagState,c=current(),t=curTeam(),worn=new Map(Object.entries(t.gear).map(([s,g])=>[g.bid,s])),needle=terms(q)
- const all=inventoryOf(c).filter(r=>canWear(c,G.get(r.item.id),slot||undefined)&&(!slot||petAllows(t,slot,r.item.id)))
+ const all=inventoryOf(c).filter(r=>!nonCombatSlots.has(slotFor(r.item.id))&&canWear(c,G.get(r.item.id),slot||undefined)&&(!slot||petAllows(t,slot,r.item.id)))
  const items=all.filter(r=>{
   if(!needle.length)return true
   const a=G.get(r.item.id)
@@ -2542,7 +2577,7 @@ const gearPos=new Map(equip.map((g,i)=>[g[0],i]))
 function bagReturn(){openBag(bagState.slot,bagState.q)}
 function catalogAdd(i){
  const a=equip[i],c=current()
- if(!a||!canWear(c,a,tmp.slot||undefined))return
+ if(!a||nonCombatSlots.has(slotFor(a[0]))||!canWear(c,a,tmp.slot||undefined))return
  const count=inventoryOf(c).filter(r=>r.item.id===a[0]).length
  if(inventoryOf(c).length>=10000){toast('背包已滿');return}
  const row=putInBag(c,{id:a[0],price:0,process:0,base:clone(defaultsFor(a)||{}),actual:{},main:zeroLines(),extra:zeroLines(),mores:[],scrolls:[]},count?'第 '+(count+1)+' 件':'')
@@ -2609,7 +2644,7 @@ function findResults(){
  const sc=tmp.kind==='scroll', list=sc?scrolls:equip, query=terms(tmp.q),c=current()
  let rows=[]
  for(let i=0;i<list.length;i++){
-  const a=list[i];if(!sc&&(!canWear(c,a,tmp.slot||slotFor(a[0]))||petEquipment(tmp.slot)&&curTeam().pets[+tmp.slot.slice(-1)-1]&&!petAllows(curTeam(),tmp.slot,a[0])||(tmp.known&&!defaultsFor(a))))continue
+  const a=list[i];if(!sc&&(nonCombatSlots.has(slotFor(a[0]))||!tmp.slot&&slotFor(a[0])==='pet'))continue;if(!sc&&(!canWear(c,a,tmp.slot||slotFor(a[0]))||petEquipment(tmp.slot)&&curTeam().pets[+tmp.slot.slice(-1)-1]&&!petAllows(curTeam(),tmp.slot,a[0])||(tmp.known&&!defaultsFor(a))))continue
   const h=sc?scQ[i]:eqQ[i];if(match(h,query))rows.push([i,query.length&&h[0]===query[0]?0:query.length&&h.some(x=>x.startsWith(query[0]))?1:2])
  }
  rows.sort((a,b)=>sc?a[1]-b[1]:equipmentOrder(list,a,b))
@@ -3300,7 +3335,7 @@ function bossPage(){
 }
 function help(){
  $('help').innerHTML=head('book','配裝計算說明',B('nav','返回配裝','back','btn','calc'))+
- '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。新增裝備時可從截圖匯入：資料庫固定提供基礎屬性，圖片只辨識強化後實際值及潛能，核對後才加入背包。</p>'+
+ '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。新增裝備時可選擇圖片檔，或貼上剪貼板截圖：資料庫固定提供基礎屬性，圖片只辨識強化後實際值及潛能，核對後才加入背包。楓星只有一個墜飾和一個圖騰欄位；套服與上衣、褲裙互斥。寵物裝備在寵物分頁管理，造型武器、騎寵、鞍座及採集工具不參與配裝計算。</p>'+
  '<h3>面板模式</h3><p>只需輸入目前面板。在詞條試算分別填入移除與新增的加成，已包含在面板的數值請勿再次加入。兩個模式分開儲存。</p>'+
  '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。本職可維持的增益預設啟用；幻影另預設竊取激勵與鬥氣集中（鬥氣暫按五層），可逐項停用或修改。組隊可選隊員職業，一鍵列出並套用對隊友或目標有效的增益。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
  '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。單人填目標血量及技能，按可編輯的施放秒數估算木樁擊殺時間並回放；特殊連段與實際延遲需自行修正。組隊填輸出時間與實測傷害；未填實測時以每 100 億換算，不代表實際秒傷。</p>'+
@@ -3492,6 +3527,7 @@ document.addEventListener('click',e=>{
  case 'addBuff':appendBuff(id);break
  case 'buffToggle':toggleBuff(+id);break
  case 'removeBuff':c.buffs[c.scene].splice(+id,1);save();buffPage();break
+ case 'dismissSlots':delete c.retiredSlotCount;saveDraw();break
  case 'rosterApply':applyRosterBuffs();break
  case 'syncBuff':{
   const key=c.scene==='team'?'solo':'team'
