@@ -396,6 +396,12 @@ button .nativeUI,button .bossArt{vertical-align:middle}
 @media(max-width:600px){.bagHeader{flex-wrap:wrap;gap:9px}.bagHeader>.row{min-width:0;flex-wrap:wrap}.bagHeader>.row:first-child,.bagHeader>.row:last-child{width:100%;flex:1 1 100%}.bagHeader>.row:last-child{justify-content:flex-start}.bagHeader>.row:last-child>button{flex:0 0 auto;white-space:normal}}
 
 .buffOverview{flex-wrap:wrap}.buffOverview .sub{flex:1 1 230px;min-width:0;overflow-wrap:anywhere}.buffOverview .textbtn{flex:0 0 auto;min-width:max-content}
+
+.buffSticky{position:sticky;top:0;z-index:8;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:9px;background:rgba(255,255,255,.97);border:1px solid #e1eae5;border-radius:12px;box-shadow:0 4px 12px #1d46350c}.buffSticky .seg{flex:1 1 230px;min-width:0}.buffSticky .seg button{white-space:nowrap}.fxItem.compact{padding:10px 12px;margin:7px 0}.fxItem.compact .buffFields{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}.fxItem.compact .buffFields .tag{margin:0}.fxLineTop{gap:8px;flex-wrap:wrap}.fxLineTop>.row{min-width:0;flex-wrap:wrap}.fxExplain{margin-top:6px}.fxExplain summary,.buffInactive summary,.buffPassiveDisclosure summary{cursor:pointer;color:#47665a;font-size:12px}.fxExplain .sub{margin:5px 0 0}.buffInactive,.buffPassiveDisclosure{margin:11px 0;padding:9px 12px;border:1px solid #e0e8e3;border-radius:9px}.buffNow .detailsGrid{margin-top:10px}.buffTotalDetails{margin-top:9px}.buffTotalDetails summary{cursor:pointer;color:#396a56;font-size:12px}.buffTotalDetails .sub{overflow-wrap:anywhere}.fxTemplates #buffChoices{max-height:66vh;overflow-y:auto;padding-right:5px}@media(max-width:600px){.buffSticky{padding:6px;gap:5px}.buffSticky .seg{flex:1 1 100%}.buffSticky .seg button{font-size:12px;padding:8px 4px}.fxTemplates #buffChoices{max-height:60vh}}
+
+.bossSticky{position:sticky;top:0;z-index:8;display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0;padding:10px 12px;background:rgba(255,255,255,.97);border:1px solid #e1eae5;border-radius:12px;box-shadow:0 4px 12px #1d46350c}.bossSticky>label{flex:0 1 230px;min-width:150px}.bossSticky select{width:100%}.bossSticky .seg{flex:1 1 300px;min-width:0}.bossWorkspace{min-width:0}.bossWorkspace .bossTargetPane,.bossWorkspace .bossSkillPane,.bossWorkspace .bossOutputPane,.bossWorkspace #bossReport{display:none}.bossWorkspace.tab-result #bossReport,.bossWorkspace.tab-timeline #bossReport,.bossWorkspace.tab-target .bossTargetPane,.bossWorkspace.tab-skills .bossSkillPane,.bossWorkspace.tab-output .bossOutputPane{display:block}.bossWorkspace .bcontrol{max-width:900px;margin:12px auto}.bossWorkspace.tab-timeline #bossReport>*:not(.idealTime):not(.replayPanel):not(.caution){display:none}.bossWorkspace.tab-timeline .replayPanel{margin-top:10px}@media(max-width:650px){.bossSticky{padding:7px;gap:6px}.bossSticky>label,.bossSticky .seg{flex:1 1 100%}.bossSticky .seg button{font-size:12px;padding:8px 4px}.bossWorkspace .bcontrol{margin:9px 0}}
+
+.moreLinks,.moreBookStats,.benefitPassives,.sourceDisclosure{margin:12px 0;padding:9px 12px;border:1px solid #dfe9e3;border-radius:10px}.moreLinks summary,.moreBookStats summary,.benefitPassives summary,.sourceDisclosure summary{cursor:pointer;color:#316c54;font-weight:700}.moreLinks .perks{margin-top:12px}.moreBookStats .effectFields{margin-top:12px}.benefitPassives .nativeCard{margin-top:10px}.sourceDisclosure .source{margin-top:8px}@media(max-width:600px){.moreLinks,.moreBookStats,.benefitPassives,.sourceDisclosure{padding:8px 10px}}
 </style>
 </head>
 <body>
@@ -788,8 +794,10 @@ function prepareBuild(c){
  refreshMissingEquipment(c)
  c.round="cache"
  prepareScenes(c)
- c.partyJobs=Array.from({length:5},(_,i)=>Number(c.partyJobs?.[i])||0)
+ c.partyJobs=(Array.isArray(c.partyJobs)?c.partyJobs:[]).map(x=>Number(x)||0).filter(x=>x===0||jobs.some(j=>j[3]===x))
+ if(!c.partyJobs.length)c.partyJobs=[0]
  ensureDefaultBuffs(c)
+ reconcileRoster(c)
  if(!c.separated){
   if(c.mode==='panel'&&(c.equipmentDemo||c.inventory?.length||c.teams.some(t=>Object.keys(t.gear).length))){
    c.other=standalonePanel(c,c.base)
@@ -859,7 +867,7 @@ function buffRecord(kind){
  const stolen=kind[0]==='s',source=stolen?skill.steal:skill
  if(!source)return null
  const stack=stolen&&id==='1111002'?15:!stolen&&['1111002','11111001'].includes(id)?25:0
- const data=stack?{...source,fx:{dmg:stack},desc:(source.desc||'').replace(/[。；\s]+$/,'')+'；預設以五層計算，實際層數可修改。'}:source
+ const data=stack?{...source,fx:{dmg:stack},desc:(source.desc||'').replace(/[。；\s]+$/,'')+'；按五層試算，未達五層時請停用。'}:source
  return {id,kind,skill,stolen,data,family:buffGroup(skill,id),name:skill.name+(stolen?' · 幻影竊取':'')+' Lv.'+skill.max}
 }
 const allBuffOptions=Object.keys(activeIndex).flatMap(id=>[buffRecord('n'+id),buffRecord('s'+id)].filter(Boolean))
@@ -904,7 +912,11 @@ function rosterRows(c){
  const selected=new Set((c.partyJobs||[]).filter(Boolean))
  const rows=allBuffOptions.filter(row=>!row.stolen&&row.skill.party&&
   row.skill.jobs.some(job=>selected.has(job))&&Object.keys(row.data.fx||{}).length)
- return chooseBuffs(c,rows)
+ const existing=c.buffs.team.filter(b=>b.origin!=='roster'&&b.on)
+ return chooseBuffs(c,rows).filter(row=>{
+  const own=existing.find(b=>sceneGroup(b)===row.family)
+  return !own||!!buffRecord(own.kind)?.stolen
+ })
 }
 function renderRosterPreview(){
  const el=$('rosterPreview'),c=current();if(!el||!c)return
@@ -915,21 +927,37 @@ function renderRosterPreview(){
   note('先選擇隊員職業，這裡會列出可套用的隊伍增益。')
 }
 function rosterPanel(c){
- c.partyJobs??=[0,0,0,0,0]
+ c.partyJobs??=[0]
  const options=[['0','選擇職業'],...jobs.filter(j=>j[3]&&j[3]!==jobno(c)).map(j=>[String(j[3]),j[0]])]
- return '<section class="rosterPanel">'+div('between',secName('隊伍成員職業')+B('rosterApply','套用隊伍增益','ok','btn'))+
- note('最多填五位隊員。按技能表滿級列出會影響隊友或目標的效果；同類技能優先取攻擊數值較高的一種。未學或沒有施放的技能可在套用後停用。')+
- div('rosterGrid',Array.from({length:5},(_,i)=>field('隊員 '+(i+1),select('data-roster-slot="'+i+'"','隊員 '+(i+1)+' 職業',options,String(c.partyJobs[i]||0)))).join(''))+
+ return '<section class="rosterPanel">'+div('between',secName('隊伍成員職業')+div('row',B('rosterAdd','新增隊員','add','btn')+B('rosterApply','套用隊伍增益','ok','btn')))+
+ note('可繼續新增隊員，不限制人數。相同職業的隊伍增益只計一次；本職已有的同類技能優先保留，幻影竊取與正版重疊時使用可共享的正版。未學或未施放的技能可在套用後停用。')+
+ div('rosterGrid',c.partyJobs.map((job,i)=>div('rosterMember',field('隊員 '+(i+1),select('data-roster-slot="'+i+'"','隊員 '+(i+1)+' 職業',options,String(job||0)))+mini('rosterRemove','minus','移除隊員 '+(i+1),'data-id="'+i+'"'))).join(''))+
  '<div id="rosterPreview"></div></section>'
 }
 function applyRosterBuffs(){
  const c=current(),list=c.buffs.team.filter(b=>b.origin!=='roster')
+ for(const buff of list)if(buff.suppressedByRoster){buff.on=true;delete buff.suppressedByRoster}
  const rows=rosterRows(c)
  for(const row of rows){
   const next=newEffect(row);next.origin='roster';next.fromJob=row.skill.jobs.find(job=>c.partyJobs.includes(job))||0
-  deactivateOverlap(list,next);list.push(next)
+  for(const buff of list)if(buff.on&&sceneGroup(buff)===row.family){buff.on=false;buff.suppressedByRoster=true}
+  list.push(next)
  }
- c.buffs.team=list;save();buffPage();toast('已套用 '+rows.length+' 項隊伍增益')
+ c.buffs.team=list;buffTab='applied';save();buffPage();toast('已套用 '+rows.length+' 項隊伍增益')
+}
+function reconcileRoster(c){
+ const rows=c.buffs.team
+ for(let i=rows.length-1;i>=0;i--){
+  const entry=rows[i];if(entry.origin!=='roster')continue
+  const family=sceneGroup(entry),own=rows.find(b=>b!==entry&&b.origin!=='roster'&&sceneGroup(b)===family)
+  if(!own)continue
+  if(buffRecord(own.kind)?.stolen){
+   if(entry.on){own.on=false;own.suppressedByRoster=true}
+  }else{
+   if(entry.on)own.on=true
+   rows.splice(i,1)
+  }
+ }
 }
 function availableBuff(c,row,mode=c.scene){
  if(row.stolen)return jobno(c)===2412
@@ -955,6 +983,12 @@ function deactivateOverlap(entries,target){
  const family=sceneGroup(target)
  if(!family)return
  for(const b of entries)if(b!==target&&sceneGroup(b)===family)b.on=false
+}
+function strongerExistingBuff(c,row,entries,target=null){
+ if(c.scene!=='team'||!row)return false
+ return entries.some(buff=>buff!==target&&buff.on&&sceneGroup(buff)===row.family&&(
+  row.stolen&&!buffRecord(buff.kind)?.stolen||
+  !row.stolen&&!row.skill.jobs.includes(jobno(c))&&buffRecord(buff.kind)?.skill.jobs.includes(jobno(c))&&!buffRecord(buff.kind)?.stolen))
 }
 function upgradeBuffs(c){
  const legacy={aria:24121004,moon:24111005,eyes:3121002,eyesCopy:3121002,bless:2321005,curse:1201006}
@@ -1006,6 +1040,10 @@ function prepareScenes(c){
  }
  if(c.scene==='full')c.scene='solo'
  upgradeBuffs(c)
+ for(const mode of ['solo','team'])for(const buff of c.buffs[mode]){
+  const record=buffRecord(buff.kind)
+  if(record)buff.fx=Object.entries(record.data.fx)
+ }
 }
 function sceneStats(c,scene=c.scene){
  const x={}
@@ -1865,7 +1903,7 @@ function sceneSelector(c){
  return div('scene',segments(scenarioPairs,c.scene,'mode'))+
  div('buffOverview',note(esc(infoStats(effects)||'未套用額外增益'))+B('nav','設定戰鬥增益','star','textbtn','buffs'))
 }
-const newBuffFilter=()=>({q:'',job:'',kind:'',limit:36,offset:0})
+const newBuffFilter=()=>({q:'',job:'',kind:'',limit:12,offset:0})
 let optionFilter=newBuffFilter()
 function buffJobNames(row){return jobs.filter(j=>row.skill.jobs.includes(j[3])).map(j=>j[0]).join('、')}
 function buffScope(c,row){
@@ -1901,37 +1939,50 @@ function renderBuffChoices(){
  }).join('')+(rows.length>optionFilter.limit?B('buffMore','顯示更多','down','btn full'):'')+(!rows.length?note('沒有符合的增益。請縮短搜尋內容或切換職業。'):'')
  container.scrollTop=optionFilter.offset
 }
+let buffTab='applied'
 function buffPage(){
  const c=current(),mode=c.scene,list=c.buffs[mode],active=new Set(applicableEffects(c))
+ if(mode==='solo'&&buffTab==='roster')buffTab='applied'
  const group=mode==='solo'?'單人':'組隊',hasMw=list.some(b=>b.fx.some(([k])=>k==='mw')&&sceneCompatible(c,b))
- const rows=list.map((b,i)=>{
-  if(!sceneCompatible(c,b))return ''
-  const prefix='c.buffs.'+mode+'.'+i,record=buffRecord(b.kind),on=active.has(b)
-  const text=record?record.name:b.name
-  return '<article class="fxItem '+(on?'fxOn':'')+'">'+div('between',div('row',button('buffToggle','',on?'啟用中':'已停用','fxToggle','aria-pressed="'+on+'" data-id="'+i+'"')+
-  (b.kind==='custom'?nameInput(prefix+'.name',b.name,'增益名稱','自訂增益名稱 '+(i+1)):skillArt(record?.id)+'<b>'+esc(text)+'</b>'))+mini('removeBuff','minus','移除 '+(text||'自訂增益'),'data-id="'+i+'"','danger'))+
-  (record?note(esc(b.fromJob?jobs.find(j=>j[3]===b.fromJob)?.[0]||buffJobNames(record):buffJobNames(record))+(record.data.seconds?'　·　'+fmt(record.data.seconds,2)+' 秒':'')+(record.data.desc?'　·　'+esc(record.data.desc):'')):'')+
-  div('buffFields',b.fx.map(([key,v],j)=>b.kind==='custom'?div('customBuffLine',V(prefix+'.fx.'+j+'.0','自訂加成 '+(i+1),options(sceneKeys.filter(k=>k!=='mw')),key)+num(prefix+'.fx.'+j+'.1',v,'自訂數值 '+(i+1),unit(key),key==='debuff'||key==='ied'?100:1e7,{only:true})):
-   num(prefix+'.fx.'+j+'.1',v,K[key],unit(key),['debuff','ied','mw'].includes(key)?100:1e7)).join(''))+'</article>'
- }).join('')
+ const renderRow=(b,i)=>{
+  if(!sceneCompatible(c,b)||b.suppressedByRoster)return ''
+  const record=buffRecord(b.kind),on=active.has(b),label=record?record.name:b.name||'自訂增益'
+  const effects=b.fx.filter(([key,value])=>key&&value).map(([key,value])=>pill(esc(labelLine(key,value)))).join('')
+  const source=record?(b.fromJob?jobs.find(j=>j[3]===b.fromJob)?.[0]||buffJobNames(record):buffJobNames(record)):'自訂'
+  const description=record?source+(record.data.seconds?' · '+fmt(record.data.seconds,2)+' 秒':'')+(record.data.desc?' · '+record.data.desc:''):''
+  return '<article class="fxItem compact '+(on?'fxOn':'')+'">'+
+   div('between fxLineTop',div('row',button('buffToggle','',on?'啟用中':'已停用','fxToggle','aria-pressed="'+on+'" data-id="'+i+'"')+
+    skillArt(record?.id)+'<b>'+esc(label)+'</b>')+
+    div('row',(b.kind==='custom'?mini('editCustomBuff','edit','編輯自訂增益','data-id="'+i+'"'):'')+
+     mini('removeBuff','minus','移除 '+label,'data-id="'+i+'"','danger')))+
+   div('buffFields',effects||smallnote('沒有直接面板加成'))+
+   (description?'<details class="fxExplain"><summary>技能說明</summary>'+note(esc(description))+'</details>':'')+'</article>'
+ }
+ const applied=list.map((b,i)=>active.has(b)?renderRow(b,i):'').join('')
+ const inactive=list.map((b,i)=>active.has(b)?'':renderRow(b,i)).filter(Boolean)
  const groupOptions=[['','全部來源'],['own','本職'],...(jobno(c)===2412?[['steal','幻影竊取']]:[]),...(mode==='team'?[['share','隊伍／目標'],['can','僅列可用']]:[])]
  const jobOptions=[['','全部職業'],...jobs.filter(j=>j[3]&&allBuffOptions.some(row=>row.skill.jobs.includes(j[3])&&showBuff(c,row))).map(j=>[String(j[3]),j[0]])]
  if(!jobOptions.some(([id])=>id===optionFilter.job))optionFilter.job=''
  if(!groupOptions.some(([id])=>id===optionFilter.kind))optionFilter.kind=''
+ const tabs=[['applied','已套用 · '+active.size],['catalog','加入技能'],...(mode==='team'?[['roster','隊伍成員']]:[])]
+ const appliedPanel=div('fxApplied',div('between',secName(group+'增益')+B('syncBuff','複製到'+(mode==='solo'?'組隊':'單人'),'copy','textbtn'))+
+  (hasMw?mapleExplanation(c):'')+
+  (c.mode==='gear'?'<details class="buffPassiveDisclosure"><summary>本職被動與角色祝福</summary>'+skillSummary(c)+'</details>':'')+
+  (applied||div('blank','目前沒有啟用中的增益。'))+
+  (inactive.length?'<details class="buffInactive"><summary>已停用 · '+inactive.length+' 項</summary>'+inactive.join('')+'</details>':'')+
+  note('技能加成按資料計算，只能啟用、停用或移除。自訂增益可點編輯圖示修改。'))
+ const catalogPanel=div('fxTemplates',div('between',secName('技能圖鑑')+B('addBuff','自訂增益','add','btn','custom'))+
+  note(mode==='team'?'可查全部職業；其他職業本人限定的效果不能套用。':'只列本職與幻影可竊取的技能。')+
+  div('findSkill',txtinput('id="searchBuff" type="search"',optionFilter.q,'搜尋技能、職業或加成','搜尋戰鬥增益')+
+   select('id="buffJob"','增益職業',jobOptions,optionFilter.job)+select('id="buffKind"','增益來源',groupOptions,optionFilter.kind))+
+  '<p class="sub" id="buffCount"></p><div id="buffChoices"></div>')
  $('special').innerHTML=head('star','戰鬥增益',B('nav','返回配裝','back','btn','calc'))+
- div('fxMode',segments(scenarioPairs,c.scene,'mode')+note(mode==='team'?'可查全部職業。僅限其他職業本人的效果不能套用。':'只列本職可用的技能。幻影另外列出可竊取的版本。'))+
- '<div id="buffSummary"></div>'+
- (c.mode==='gear'?skillSummary(c):note('面板模式已包含角色常駐被動。如果面板數字也包含下方的主動增益，請停用重複項目。'))+
- (mode==='team'?rosterPanel(c):'')+
- '<div class="fxPageGrid">'+div('fxTemplates',div('between',secName('技能圖鑑')+B('addBuff','自訂增益','add','btn','custom'))+
- div('findSkill',txtinput('id="searchBuff" type="search"',optionFilter.q,'搜尋技能、職業或加成，例如 會心之眼','搜尋戰鬥增益')+
- select('id="buffJob"','增益職業',jobOptions,optionFilter.job)+select('id="buffKind"','增益來源',groupOptions,optionFilter.kind))+
- '<p class="sub" id="buffCount"></p><div id="buffChoices"></div>')+
- div('fxApplied',div('between',secName(group+'增益　'+active.size+' 項')+B('syncBuff','複製到'+(mode==='solo'?'組隊':'單人'),'copy','textbtn'))+
- (hasMw?mapleExplanation(c):'')+
- (rows||div('blank','從技能圖鑑加入技能，或自訂一項加成。'))+
- note('套用後可修改實際數值。同名技能、同類勇者祝福與不同版本的會心之眼均取其中一項。降魔咒只作用於目標。無面板數值的技能僅記錄狀態，不會被算成額外傷害。'))+'</div>'
- renderBuffChoices();if(mode==='team')renderRosterPreview();liveBuffs()
+  div('buffSticky',segments(scenarioPairs,c.scene,'mode')+segments(tabs,buffTab,'buffTab'))+
+  '<div id="buffSummary"></div>'+
+  (buffTab==='catalog'?catalogPanel:buffTab==='roster'?rosterPanel(c):appliedPanel)
+ if(buffTab==='catalog')renderBuffChoices()
+ if(buffTab==='roster')renderRosterPreview()
+ liveBuffs()
 }
 function mapleExplanation(c){
  const ap=pureAP(c)
@@ -1943,8 +1994,38 @@ function mapleExplanation(c){
 function liveBuffs(){
  const c=current(),r=compare(c),x=r.active,extra=sceneStats(c)
  if($('mapleGain'))$('mapleGain').textContent=!extra.mw?'目前未啟用':!pureAP(c)?.[c.attr]?'請先輸入角色的純配點。':'配點增加　'+(infoStats(maplePoints(c,extra.mw))||'0')
- $('buffSummary').innerHTML=div('buffNow',div('between',secName('目標首領　'+esc(chiefs[c.bossIndex][0]))+B('nav','打王預測','target','textbtn','boss'))+note(esc(infoStats(extra)||'尚未啟用戰鬥增益'))+(outputIssue(c,x)?note(esc(outputIssue(c,x).text)):'')+
- div('detailsGrid',pair(K[c.attr],x.main?fmt(x.main):'待填')+pair('爆擊率',pct(x.crit,2))+pair('面板無視',pct(x.ied,2))+pair('防禦後保留率',pct(100*x.keep,2))))
+ $('buffSummary').innerHTML=div('buffNow',div('between',secName('目標首領　'+esc(chiefs[c.bossIndex][0]))+B('nav','打王預測','target','textbtn','boss'))+
+ div('detailsGrid',pair(K[c.attr],x.main?fmt(x.main):'待填')+pair('爆擊率',pct(x.crit,2))+pair('面板無視',pct(x.ied,2))+pair('防禦後保留率',pct(100*x.keep,2)))+
+ '<details class="buffTotalDetails"><summary>查看全部增益合計</summary>'+note(esc(infoStats(extra)||'尚未啟用戰鬥增益'))+'</details>'+
+ (outputIssue(c,x)?note(esc(outputIssue(c,x).text)):'') )
+}
+function customBuffEditor(index=-1){
+ const c=current(),row=index<0?{kind:'custom',name:'',fx:[['pad',0]],on:true}:c.buffs[c.scene][index]
+ if(!row||row.kind!=='custom')return
+ tmp.adjust=clone(row);tmp.buffIndex=index;tmp.buffMode=c.scene
+ modalAction='customBuff';renderCustomBuffEditor()
+}
+function renderCustomBuffEditor(){
+ const d=tmp.adjust
+ modal(tmp.buffIndex<0?'新增自訂增益':'編輯自訂增益',
+  note('只在這裡編輯自行新增的增益。技能圖鑑的加成以技能資料為準。')+
+  field('名稱',nameInput('adjust.name',d.name,'例如 公會增益','自訂增益名稱'))+
+  div('customEditRows',d.fx.map(([key,value],i)=>div('customBuffLine',
+   V('adjust.fx.'+i+'.0','第 '+(i+1)+' 排屬性',options(sceneKeys.filter(k=>k!=='mw')),key)+
+   num('adjust.fx.'+i+'.1',value,'第 '+(i+1)+' 排數值',unit(key),['debuff','ied'].includes(key)?100:1e7,{only:true})+
+   mini('customBuffRemoveLine','minus','移除第 '+(i+1)+' 排','data-id="'+i+'"'))).join(''))+
+  B('customBuffAddLine','新增一排','add','textbtn')+
+  div('bottom',B('customBuffCancel','取消','','btn')+B('customBuffSave','儲存自訂增益','ok','btn primary')),true)
+}
+function saveCustomBuff(){
+ const c=current(),d=tmp.adjust
+ if(!d||c.scene!==tmp.buffMode)return
+ const name=String(d.name||'').trim(),fx=d.fx.filter(([key,value])=>sceneKeys.includes(key)&&key!=='mw'&&Number(value)>0).map(([key,value])=>[key,Number(value)])
+ if(!name||!fx.length){toast('請填名稱及至少一項大於零的加成');return}
+ const row={kind:'custom',name:name.slice(0,40),fx,on:d.on!==false}
+ if(tmp.buffIndex<0)c.buffs[c.scene].push(row)
+ else c.buffs[c.scene][tmp.buffIndex]=row
+ close();buffTab='applied';save();buffPage()
 }
 function appendBuff(kind){
  const c=current(),rows=c.buffs[c.scene]
@@ -1952,20 +2033,21 @@ function appendBuff(kind){
  const found=rows.findIndex(b=>b.kind===kind)
  if(kind!=='custom'&&found!==-1){toggleBuff(found);return}
  if(rows.length>=80){toast('已達 80 個增益');return}
- if(kind==='custom')rows.push({kind,name:'',fx:[['pad',0]],on:true})
+ if(kind==='custom'){customBuffEditor();return}
  else{
   const record=buffRecord(kind)
   if(!record||!availableBuff(c,record))return
+  if(strongerExistingBuff(c,record,rows)){toast(record.stolen?'已有隊友正版技能生效，保留正版加成':'本職同類技能已生效，保留本職加成');return}
   const next=newEffect(record)
   deactivateOverlap(rows,next)
   rows.push(next)
  }
  save();buffPage()
- if(kind==='custom')$('special').querySelector('.fxItem:last-of-type input')?.focus()
 }
 function toggleBuff(index){
  const c=current(),rows=c.buffs[c.scene],target=rows[index]
  if(!target||!sceneCompatible(c,target))return
+ if(!target.on&&strongerExistingBuff(c,buffRecord(target.kind),rows,target)){toast('同類技能已有優先生效的版本');return}
  if(!target.on)deactivateOverlap(rows,target)
  target.on=!target.on
  save();buffPage()
@@ -2203,7 +2285,7 @@ function live(){
  if($('summaryMini')){
  $('summaryMini').innerHTML=studioSummary(r)
  }
- if($('beforeAfter'))$('beforeAfter').innerHTML=equipmentDelta(r)+compareStats(r)+line()+secName('加成來源')+sourceList(x)
+ if($('beforeAfter'))$('beforeAfter').innerHTML=equipmentDelta(r)+compareStats(r)+'<details class="moreStats sourceDisclosure"><summary>查看加成來源</summary>'+sourceList(x)+'</details>'
  if($('totals'))$('totals').innerHTML=div('detailsGrid',pair('實戰爆擊率',pct(x.crit))+pair(c.power==='mad'?'魔攻加成':'物攻加成',pct(x.atk))+pair('爆傷範圍',pct(x.lo)+'～'+pct(x.hi))+pair('對王有效無視',pct(x.effective)))+
  div('between tail',B('editTab','查看換裝前後','chart','textbtn','stats')+B('nav','預測打王輸出','target','textbtn','boss'))
 }
@@ -2449,7 +2531,7 @@ function lineEditor(arr,path,choices,baseName='',canRemove=false){
 const chips=(text='')=>'<span class="gearType">'+esc(text)+'</span>'
 function gearView(){
  const t=curTeam(),c=current(),x=calcStats(c,t),ge=Object.fromEntries(activeGear(c,t))
- const box=([label,arr],i)=>'<details class="group" data-group="'+i+'" '+(folder===i||i<3||arr.some(k=>ge[k])?'open':'')+'><summary>'+label+' <small>'+arr.filter(k=>ge[k]).length+' / '+arr.length+'</small>'+ic('down')+'</summary>'+
+ const box=([label,arr],i)=>'<details class="group" data-group="'+i+'" '+(folder===i?'open':'')+'><summary>'+label+' <small>'+arr.filter(k=>ge[k]).length+' / '+arr.length+'</small>'+ic('down')+'</summary>'+
  div('gearList',arr.map(k=>{
   const g=ge[k],a=g&&G.get(g.id)
   const cell='<button class="eqSlot '+(g?'filled':'')+'" data-go="gear" data-id="'+k+'">'+(g?art(a,true):'')+'<span class="slotLabel">'+slots[k]+'</span><b>'+(g?esc(bagCaption(c,g)):(['top','pants'].includes(k)&&ge.overall?'套服佔用 · 換穿會卸下套服':petEquipment(k)&&!t.pets[+k.slice(-1)-1]?'先選寵物':'從背包選擇'))+'</b>'+(g?'<small>'+(!a[2]&&!Object.keys(g.base).length&&!Object.keys(g.actual||{}).length?'待補基礎值　':'')+esc(equipHighlights(c,itemTotal(g)))+'</small>':'')+ic(g?'edit':'add')+'</button>'
@@ -2704,16 +2786,22 @@ function liveGear(){
  $('gearPreview').innerHTML=hint('<b>'+esc(chiefs[current().bossIndex][0])+' · '+(x.id===current().ref?'正在編輯比較基準':damageText(x))+'</b><br>'+esc(infoStats(itemTotal(g))||'請依裝備面板填寫屬性。'))
 }
 function lineBtn(path){return btnAdd('moreLine','加一排',path)}
+let linksOpen=false
 function benefitView(){
  const c=current(),t=curTeam(),lset=new Map(t.links)
- return skillSummary(c)+div('between',secName('其他常駐加成')+B('buffAdd','新增屬性','add','textbtn','more'))+note('只登記尚未計入的常駐效果。暫時性技能請在「戰鬥增益」設定。')+
- lineEditor(t.boost,'t.boost',boostKeys,'增益',true)+
- num('t.lead',t.lead,'領導力／領袖魅力提供的無視','%',100)+line()+
- div('between',secName('傳授技能　'+t.links.length+' / 3')+B('bestLink','最佳搭配','star','btn'))+barPlans('benefit')+note('同效果只能選一種。選取後可調整等級，物攻與魔攻加成分開套用。')+
- div('perks',links.map(([n],i)=>{
+ const card=([n],i)=>{
   const used=lset.has(i),level=lset.get(i)||5
   return div('perk'+(used?' used':''),'<button data-go="link" data-id="'+i+'" aria-pressed="'+used+'">'+ic(used?'ok':'add')+'<span><b>'+n+'</b>'+note(jobLinks[i])+smallnote(infoStats(t.linkMods[i]||linkFx(i,level)))+'</span></button>'+(used?mini('adj','edit','調整'+n+'加成','data-id="link:'+i+'"')+V('t.links.'+t.links.findIndex(v=>v[0]===i)+'.1',n+'等級',[1,2,3,4,5].map(j=>[j,'Lv. '+j]),level):''))
- }).join(''))
+ }
+ const selected=links.map((row,i)=>lset.has(i)?card(row,i):'').join('')
+ const remaining=links.map((row,i)=>lset.has(i)?'':card(row,i)).join('')
+ return '<details class="benefitPassives"><summary>職業被動與角色祝福</summary>'+skillSummary(c)+'</details>'+
+ div('between',secName('其他常駐加成')+B('buffAdd','新增屬性','add','textbtn','more'))+note('只登記尚未計入的常駐效果。暫時性技能請在「戰鬥增益」設定。')+
+ lineEditor(t.boost,'t.boost',boostKeys,'增益',true)+
+ num('t.lead',t.lead,'領導力／領袖魅力提供的無視','%',100)+line()+
+ div('between',secName('傳授技能　'+t.links.length+' / 3')+B('bestLink','最佳搭配','star','btn'))+barPlans('benefit')+note('已選用的傳授置頂；展開下方清單可加入或替換。')+
+ div('perks',selected||note('目前沒有選用傳授。'))+
+ '<details class="moreLinks" '+(linksOpen||!t.links.length?'open':'')+'><summary>加入或更換傳授 · '+(links.length-lset.size)+' 種</summary>'+div('perks',remaining)+'</details>'
 }
 function companionPic(id,which='fam'){
  const a=which==='pet'?P.get(id):F.get(id)
@@ -2908,14 +2996,16 @@ function choosePet(i,p){
 
 const bookPriority=['pad','mad','crit','both','boss','dmg','ied','pRate','mRate','all','allP','str','dex','int','luk','hp','hpP','mp','mpP','res','move','jump','meso','drop','fatigue']
 function bookView(){
- const t=curTeam()
+ const t=curTeam(),combat=new Set(['pad','mad','crit','both','boss','dmg','ied','pRate','mRate','all','allP','str','dex','int','luk'])
  const drawTable=(key,title,icon)=>{
   const path=key==='book'?'atlasStats':'storyStats',s=t[path],max=maxTotals(key)
   const ks=[...new Set([...bookPriority.filter(k=>Object.hasOwn(max,k)||k==='fatigue'),...Object.keys(s)])].filter(k=>Object.hasOwn(K,k))
+  const fields=items=>div('effectFields',items.map(k=>num('t.'+path+'.'+k,s[k],K[k],unit(k),k==='ied'?100:1e7,{blank:true})).join(''))
+  const important=ks.filter(k=>combat.has(k)),other=ks.filter(k=>!combat.has(k))
   return '<section class="effectSection">'+head(icon,title,div('row',B('fillTable','填滿','ok','btn',key)+B('clearTable','清空','reset','textbtn',key)))+
-  div('effectFields',ks.map(k=>num('t.'+path+'.'+k,s[k],K[k],unit(k),k==='ied'?100:1e7,{blank:true})).join(''))+'</section>'
+   fields(important)+(other.length?'<details class="moreBookStats"><summary>其他屬性 · '+other.length+' 項</summary>'+fields(other)+'</details>':'')+'</section>'
  }
- return note('依遊戲「目前套用中的效果」填入合計值。百分比直接填數字，沒有的欄位留空。填滿後仍可修改。')+
+ return note('依遊戲「目前套用中的效果」填入合計值。填滿後仍可修改；非戰鬥屬性收在「其他屬性」。')+
  drawTable('story','冒險故事書','book')+drawTable('book','怪物圖鑑','cards')
 }
 
@@ -3207,7 +3297,7 @@ function liveBoss(){
  $('bossReport').innerHTML=warnings(r)+
  div('between hd','<h2 class="title">'+bossArt(c.bossIndex)+esc(chiefs[c.bossIndex][0])+'輸出預測</h2>'+chips(f.def+'% 防禦'))+
  note(esc(b.name)+' → '+esc(x.name))+
- (c.scene==='solo'?div('idealTime',secName('單人木樁理想時間')+note('將 BOSS 視為站著不動的木樁，並假設自身技能銜接完美。忽略王的技能、走位、反傷、回血與換階段。')+div('idealValues',pair('目前配裝',rotationTime(c,x,b,f))+pair('比較基準',rotationTime(c,b,b,f))))+rotationTimeline(c,x,b,f):'')+
+ (c.scene==='solo'?div('idealTime',secName('單人木樁理想時間')+note('將 BOSS 視為站著不動的木樁，並假設自身技能銜接完美。忽略王的技能、走位、反傷、回血與換階段。')+div('idealValues',pair('目前配裝',rotationTime(c,x,b,f))+pair('比較基準',rotationTime(c,b,b,f))))+(bossTab==='timeline'?rotationTimeline(c,x,b,f):''):'')+
  div('metrics',pair('預期增傷',damageText(x))+pair('有效無視',pct(x.effective))+pair('實際防禦率',pct(x.def))+pair('防禦後保留率',pct(100*x.keep)))+
  (c.scene==='solo'?(x.incomplete?div('caution',comparisonMessage(x)):''):x.incomplete?div('caution',comparisonMessage(x)):emptySkill?hint('請確認基準攻擊範圍、技能倍率及每秒段數。'):
  v.ratio?hint('尚未填寫實測傷害。若原配裝打出 100 億，換裝後約為 '+amtNull(v.total)+'。輸入實際傷害和計時，才能換算每秒傷害與所需時間。'):
@@ -3221,7 +3311,7 @@ function liveBoss(){
  line()+secName('五位首領換裝對照')+bossRows()+note(c.scene==='solo'?'點選首領可獨立調整防禦、降防、血量及技能組合。':'點選首領可獨立調整該王的防禦、降防、測試時長和實測數據。未填實測者以每 100 億換算。')+
  div('gapTop',B('nav','比較全部方案','chart','btn primary','plans'))
 }
-let replayTimer=null
+let replayTimer=null,bossTab='result'
 function rotationEditor(c,f,items){
  const rows=f.rotation||[]
  return '<section class="effectSection rotationPanel">'+
@@ -3319,26 +3409,33 @@ function replayToggle(){
 function bossPage(){
  if(replayTimer){clearInterval(replayTimer);replayTimer=null}
  const c=current(),f=c.fights[c.bossIndex],sim=f.model==='skill'
+ if(c.scene==='team'&&['skills','timeline'].includes(bossTab)||c.scene==='solo'&&bossTab==='output')bossTab='result'
  const n=(k,l,u='%',max=1e10,blank=true)=>num('f.'+k,f[k],l,u,max,{blank})
  const items=skills.map((s,i)=>[String(i),s[1]+'（'+s[2].at(-1)+'% × '+s[3].at(-1)+'）',Math.floor(s[0]/100)===Math.floor(jobs[c.job][3]/100)]).sort((a,b)=>Number(b[2])-Number(a[2]))
- const fields=field('目標首領',bossSelect(c))+note(chiefs[c.bossIndex][2])+div('fields gapTop',n('def','首領防禦率')+n('debuff','對王降防','%',100)+n('skillIed','技能額外無視','%',100)+(c.scene==='team'?n('seconds','組隊輸出時間','秒',1e6,false):'')+n('health','首領本體總血量','億'))
+ const fields=note(chiefs[c.bossIndex][2])+div('fields gapTop',n('def','首領防禦率')+n('debuff','對王降防','%',100)+n('skillIed','技能額外無視','%',100)+n('health','首領本體總血量','億'))
  const teamTools=line()+segments([['record','實測換算'],...(c.mode==='panel'||c.job===0?[['skill','技能估算']]:[])],f.model,'predict')+
  div('gaps gapTop',sim?field('選技能帶入（可選）',V('f.skill','選擇攻擊技能',[['','手動輸入'],...items],f.skill))+
  (f.skill!==''&&skills[+f.skill]?field('技能等級',V('f.lv','技能等級',skills[+f.skill][2].map((v,i)=>[i+1,'Lv. '+(i+1)+'　'+v+'% × '+skills[+f.skill][3][i]]),f.lv)):'')+
  div('fields',(c.mode==='gear'&&c.job===0?note('基準攻擊範圍　'+(panelFigures(c,compare(c).ref)?.map(n=>fmt(n)).join(' ～ ')||'請先完成主武器與配點')):n('min','基準面板下限','')+n('max','基準面板上限',''))+n('ratio','每段倍率')+n('seg','每秒有效段數','段')+n('duty','有效輸出時間','%',100)+n('cap','單段上限',''))+
  note('請填比較基準不含爆傷、總傷與 B 傷倍率的面板上下限。每秒段數按實際命中計，技能只帶入單段倍率。上限填 0 表示不封頂。'):
  n('record','基準方案在此期間的實測傷害','億')+note('推薦使用實測換算。例：同一首領打 30 秒造成 240 億，就填 30 秒與 240 億。實測按首領、基準方案與戰鬥情境分開儲存。更改基準裝備後，請重新核對實測值。'))
+
+ const tabs=[['result','傷害結果'],['target','目標設定'],...(c.scene==='solo'?[['skills','技能設定'],['timeline','時間軸']]:[['output','輸出設定']])]
  $('special').innerHTML=head('target','打王預測',B('nav','返回配裝','back','btn','calc'))+scenario(c)+
- div('bgrid',div('bcontrol',fields+(c.scene==='solo'?rotationEditor(c,f,items):teamTools))+
- '<div id="bossReport"></div>')
+  div('bossSticky',field('目標首領',bossSelect(c))+segments(tabs,bossTab,'bossTab'))+
+  div('bossWorkspace tab-'+bossTab,
+   div('bcontrol bossTargetPane',fields)+
+   (c.scene==='solo'?div('bcontrol bossSkillPane',rotationEditor(c,f,items)):
+    div('bcontrol bossOutputPane',n('seconds','組隊輸出時間','秒',1e6,false)+teamTools))+
+   '<div id="bossReport"></div>')
  liveBoss()
 }
 function help(){
  $('help').innerHTML=head('book','配裝計算說明',B('nav','返回配裝','back','btn','calc'))+
  '<h3>只換一件裝備</h3><p>點選裝備旁的「試穿」，從背包挑選替換品。可以看面板差額、套裝件數及各首領的增傷。試穿不會建立新方案，只有確認換裝才會更動穿戴。要保留多件改動，請先複製試穿。</p><h3>逐件配裝</h3><p>設定等級和配點，從背包穿戴裝備。基礎值和額外增減相加即為實際值，潛能另計。稱號及不能配置潛能的裝備不會顯示或計算這些詞條。其他未核實裝備可按「展開實物詞條」，依實物選填。每件實物在同一套中只能穿一次。從背包刪除前會顯示影響範圍，確認後會一併從引用的方案卸下。新增裝備時可選擇圖片檔，或貼上剪貼板截圖：資料庫固定提供基礎屬性，圖片只辨識強化後實際值及潛能，核對後才加入背包。楓星只有一個墜飾和一個圖騰欄位；套服與上衣、褲裙互斥。寵物裝備在寵物分頁管理，造型武器、騎寵、鞍座及採集工具不參與配裝計算。</p>'+
  '<h3>面板模式</h3><p>只需輸入目前面板。在詞條試算分別填入移除與新增的加成，已包含在面板的數值請勿再次加入。兩個模式分開儲存。</p>'+
- '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。本職可維持的增益預設啟用；幻影另預設竊取激勵與鬥氣集中（鬥氣暫按五層），可逐項停用或修改。組隊可選隊員職業，一鍵列出並套用對隊友或目標有效的增益。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
- '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。單人填目標血量及技能，按可編輯的施放秒數估算木樁擊殺時間並回放；特殊連段與實際延遲需自行修正。組隊填輸出時間與實測傷害；未填實測時以每 100 億換算，不代表實際秒傷。</p>'+
+ '<h3>為什麼沒有增傷百分比？</h3><p>選寵物、萌獸或背包裝備時，增傷是和目前配裝比較。若還沒穿主武器，或有效無視不足以抵消首領防禦，會先顯示原因。沒有改變傷害的選項只列屬性。方案比較則依你選擇的比較基準計算。</p><h3>單人與組隊</h3><p>在「戰鬥增益」選擇單人或組隊。兩套設定獨立，會套用於同一角色的所有比較方案。本職可維持的增益預設啟用；幻影另預設竊取激勵與鬥氣集中（鬥氣暫按五層），未達五層時可停用。已套用的技能數值依技能資料固定，只有自訂增益可在獨立視窗編輯。組隊可不限人數新增隊員職業，預覽後一鍵套用可分享的增益；同類優先保留本職，幻影竊取與正版重疊時選可分享的正版。會心之眼的不同版本不會同時生效。楓葉祝福只按配點估算，逐項捨去小數，再套用屬性加成。切換職業、情境後不會套用不相容的技能。更改增益後請重新確認實測資料。</p>'+
+ '<h3>如何比較對王傷害</h3><p>選目標 BOSS，複製試穿後改一個項目。方案對照以比較基準計算，挑選清單中的增傷則相對於替換前的當前配裝。打王頁可直接切換結果、目標設定、技能設定及時間軸。單人按預填血量及可編輯的技能施放秒數估算木樁擊殺時間；特殊連段與實際延遲需自行修正。組隊在輸出設定填時間與實測傷害；未填實測時以每 100 億換算，不代表實際秒傷。</p>'+
  '<h3>職業被動與套裝</h3><p>逐件配裝預設啟用職業常駐被動，以滿級數值試算，未學項目可在戰鬥增益關閉。角色祝福依實際等級另設，只取較高者。指定攻擊、條件觸發和未能核定的效果不直接加入全域面板。部分裝備仍缺基礎值。選裝時可勾選「只看可帶入數值」。標示「待補數值」時可依實物填入，再到「基礎值設定」按「記住基礎值」，下次新增同款就會自動帶入。套裝只計入具備完整數值的組別，名稱與件數可在「套裝查詢」查看。</p>'+
  '<h3>寵物與萌獸</h3><p>寵物欄會自動套用已核對的被動。更換寵物時會先卸下其裝備。萌獸主戰全額、兩名輔助各 50%。同詞條先加權合計，再向上取整，跨來源進位可能有差異，詳見萌獸合計。三種最佳搭配視窗會列出各項加成與整組合計。缺少圖片時會顯示名稱或部位文字。圖鑑和故事書請依遊戲的合計加成輸入。</p>'+
  '<h3>存檔與重置</h3><p>資料只存在目前瀏覽器。換裝置前請匯出全部資料。資料管理內的重置會清除本機所有角色，不影響已匯出的檔案。</p>'
@@ -3395,7 +3492,7 @@ function mutate(path,v){
 function setRole(c){db.who=c.id;view='calc';subtab='gear';more=c.mode==='gear';folder=0;sectionOpen=false;saveDraw();goTop()}
 function changedInput(el){
  if(el.dataset.eqField){updateItemField(el);return}
- if(el.id==='searchBuff'){optionFilter.q=el.value;optionFilter.limit=36;optionFilter.offset=0;renderBuffChoices();return}
+ if(el.id==='searchBuff'){optionFilter.q=el.value;optionFilter.limit=12;optionFilter.offset=0;renderBuffChoices();return}
  if(el.id==='setNameQuery'){drawSetResults();return}
  const c=current(),path=el.dataset.bind
  if(el.id==='petLookup'){renderPetPicker();return}
@@ -3446,7 +3543,7 @@ document.addEventListener('change',e=>{
   return
  }
  if(el.id==='buffJob'||el.id==='buffKind'){
-  optionFilter[el.id==='buffJob'?'job':'kind']=el.value;optionFilter.limit=36;optionFilter.offset=0;renderBuffChoices();return
+  optionFilter[el.id==='buffJob'?'job':'kind']=el.value;optionFilter.limit=12;optionFilter.offset=0;renderBuffChoices();return
  }
  if(el.id==='apJob'||el.id==='apKind'){updateAllocation();return}
  if(modalAction==='single'&&['singleSlot','singleBag','singleBoss'].includes(el.id)){
@@ -3471,6 +3568,7 @@ document.addEventListener('change',e=>{
   c[existing]=c[key]
  }
  mutate(path,path==='t.setOn'?newVal==='yes':typeof resolve(path)==='number'||path.startsWith('t.story.')?+newVal:newVal)
+ if(modalAction==='customBuff'&&path.startsWith('adjust.fx.')){renderCustomBuffEditor();return}
  if(path.startsWith('t.story.'))delete t.storyMods[path.split('.').pop()]
  if(path.startsWith('t.links.'))delete t.linkMods[t.links[+path.split('.')[2]][0]]
  if(path==='f.skill'||path==='f.lv'){
@@ -3489,7 +3587,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-go]');if(!b)return
  const {go,id}=b.dataset,c=current(),t=curTeam()
  switch(go){
- case 'nav':if(id==='buffs')optionFilter=newBuffFilter();if(id==='inventory'){if(view!=='calc'){view='calc';subtab='gear';draw()}openBag();break}if(id==='calc'&&view==='lib')subtab='family';view=id;clearSearch();libMode='catalog';draw();goTop();break
+ case 'nav':if(id==='buffs'){optionFilter=newBuffFilter();buffTab='applied'}if(id==='boss')bossTab='result';if(id==='inventory'){if(view!=='calc'){view='calc';subtab='gear';draw()}openBag();break}if(id==='calc'&&view==='lib')subtab='family';view=id;clearSearch();libMode='catalog';draw();goTop();break
  case 'start':roleModal(id);break
  case 'wipeAsk':resetPrompt();break
  case 'wipeStorage':wipeAll();break
@@ -3501,7 +3599,7 @@ document.addEventListener('click',e=>{
   c.blessings??={};c.blessings[tmp.job]=readBlessings()
   c.learned??={};c.learned[tmp.job]=[...dialog.querySelectorAll('input[data-skill]:checked')].map(el=>+el.dataset.skill);finish();break
  }
- case 'enter':case 'close':case 'done':welcomeDone();finish();break
+ case 'enter':case 'close':case 'done':if(modalAction==='customBuff'){close();buffPage();break}welcomeDone();finish();break
  case 'welcome':welcome();break
  case 'manage':roleModal();break
  case 'roleOk':{
@@ -3522,12 +3620,21 @@ document.addEventListener('click',e=>{
  case 'setBuildMode':if(c.mode!==id)enterOtherMode(c);break
  case 'allocation':if(c.mode==='gear')drawLevelSettings();break
  case 'applyAllocation':saveAllocation();break
- case 'mode':if(['solo','team'].includes(id)){optionFilter=newBuffFilter();c.scene=id;saveDraw()}break
- case 'buffMore':optionFilter.limit+=60;optionFilter.offset=$('buffChoices').scrollTop;renderBuffChoices();break
+ case 'mode':if(['solo','team'].includes(id)){optionFilter=newBuffFilter();c.scene=id;if(id==='solo'&&buffTab==='roster')buffTab='applied';saveDraw()}break
+ case 'bossTab':bossTab=id;bossPage();break
+ case 'buffTab':buffTab=id;buffPage();break
+ case 'buffMore':optionFilter.limit+=24;optionFilter.offset=$('buffChoices').scrollTop;renderBuffChoices();break
  case 'addBuff':appendBuff(id);break
+ case 'editCustomBuff':customBuffEditor(+id);break
+ case 'customBuffAddLine':if(tmp.adjust?.fx?.length<20){tmp.adjust.fx.push(['pad',0]);renderCustomBuffEditor()}break
+ case 'customBuffRemoveLine':if(tmp.adjust?.fx?.length>1){tmp.adjust.fx.splice(+id,1);renderCustomBuffEditor()}break
+ case 'customBuffSave':saveCustomBuff();break
+ case 'customBuffCancel':close();buffPage();break
  case 'buffToggle':toggleBuff(+id);break
  case 'removeBuff':c.buffs[c.scene].splice(+id,1);save();buffPage();break
  case 'dismissSlots':delete c.retiredSlotCount;saveDraw();break
+ case 'rosterAdd':c.partyJobs.push(0);save();buffPage();$('special').querySelector('[data-roster-slot="'+(c.partyJobs.length-1)+'"]')?.scrollIntoView({block:'center'});break
+ case 'rosterRemove':c.partyJobs.splice(+id,1);if(!c.partyJobs.length)c.partyJobs=[0];save();buffPage();break
  case 'rosterApply':applyRosterBuffs();break
  case 'syncBuff':{
   const key=c.scene==='team'?'solo':'team'
@@ -3685,9 +3792,9 @@ document.addEventListener('click',e=>{
  case 'proceed':{const fn=action;close();if(fn)fn();break}
  }
 })
-dialog.addEventListener('cancel',e=>{e.preventDefault();welcomeDone();finish()})
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalAction==='customBuff'){close();buffPage();return}welcomeDone();finish()})
 dialog.addEventListener('click',e=>{if(e.target===dialog&&modalAction!=='welcome'){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)finish()}})
-document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-group]')&&e.target.open&&e.target.isConnected)folder=Number(e.target.dataset.group)},true)
+document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-group]')&&e.target.open&&e.target.isConnected)folder=Number(e.target.dataset.group);if(e.target.classList?.contains('moreLinks'))linksOpen=e.target.open},true)
 async function startApp(){
  const storedCount=db.profiles.length
  if(db.profiles.some(c=>c.demo===true))await removePristineExamples(db)
