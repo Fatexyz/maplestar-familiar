@@ -84,6 +84,7 @@
  }
  function potentialRows(group,values){
   return values.map((r,i)=>{
+   if(r.unmodeled)return div('caution','第 '+(i+1)+' 排特殊效果：'+esc(r.raw)+'。會保留文字，暫不計入傷害。');
    if(!gearOpts.includes(r.key))return '';
    const opts=gearOpts.map(k=>'<option value="'+k+'" '+(k===r.key?'selected':'')+'>'+esc(K[k]||k)+'</option>').join('');
    return '<label class="ocrRow potential" data-ocr-potential="'+group+'-'+i+'"><input type="checkbox" data-ocr-use="'+group+'-'+i+'" '+(!r.uncertain?'checked':'')+'><span class="ocrLabel">第 '+(i+1)+' 排'+(r.uncertain?'<em>請核對</em>':'')+'</span><select data-ocr-key="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排">'+opts+'</select><input type="number" step="any" min="0" max="100000000" data-ocr-value="'+group+'-'+i+'" aria-label="'+(group==='main'?'主':'附加')+'潛能第 '+(i+1)+' 排數值" value="'+esc(safeValue(r.value))+'"><span class="ocrRaw" title="辨識原文">'+esc(r.raw.slice(0,34))+'</span></label>';
@@ -136,6 +137,7 @@
  function apply(){
   if(!state?.parsed||!baseValues())return;
   const a=currentItem(),base=clone(a[2][0]),g={id:a[0],price:0,process:0,base,actual:{},main:zeroLines(),extra:zeroLines(),mores:[],scrolls:[]};
+  g.ocrNotes=['main','extra'].flatMap(group=>state.parsed[group].filter(row=>row.unmodeled).map(row=>((group==='main'?'主潛能':'附加潛能')+'：'+row.raw).slice(0,180))).slice(0,6);
   for(const row of document.querySelectorAll('[data-ocr-row]')){
    const key=row.dataset.ocrKey;
    if(!key||!row.querySelector('[data-ocr-include]')?.checked)continue;

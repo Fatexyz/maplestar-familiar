@@ -465,11 +465,11 @@ const legacy={W:2872064,M:2872054,E:2870485,P:2870379,H:2872084,A:2875169,V:2875
 const names={W:'白',M:'森',E:'女',P:'皮',H:'希',A:'阿',V:'凡'};
 const alias={W:'白 希 白希 白发 白髮 困希 困難希拉 hardhilla bh bx bfxl hilla',M:'森 蘭丸 森蘭 Ranmaru sl slw',E:'女 女皇 女帝 希納斯 西格 cygnus nh xgns',P:'皮 皮卡丘 皮卡啾 粉豆 pkq pb PinkBean',H:'普通希拉 普希 紅希 希 Hilla',A:'阿卡 阿卡伊勒 阿卡伊農 ak arkarium',V:'凡 雷恩 班雷昂 獅子王 凡雷恩 vl'};
 
-const K={mw:'楓葉祝福配點加成',shortStatus:'異常持續時間減少',buffDuration:'增益持續時間',kb:'擊退率',defense:'防禦力',normalDmg:'一般怪物傷害',atk:'攻擊加成',crit:'爆擊率',lo:'最小爆傷',hi:'最大爆傷',dmg:'總傷害',boss:'BOSS 傷害',ied:'無視防禦',pad:'物理攻擊',mad:'魔法攻擊',pRate:'物攻加成',mRate:'魔攻加成',str:'力量',dex:'敏捷',int:'智力',luk:'幸運',all:'全屬性',strP:'力量加成',dexP:'敏捷加成',intP:'智力加成',lukP:'幸運加成',allP:'全屬性加成',both:'雙爆傷',final:'最終傷害',hp:'HP',mp:'MP',hpP:'HP 加成',mpP:'MP 加成',res:'異常耐性',exp:'經驗值',meso:'楓幣',drop:'掉落率',stance:'格擋',pdd:'物防',mdd:'魔防',acc:'命中',eva:'迴避',move:'移速',jump:'跳躍',cool:'冷卻減少',def:'王防禦率',debuff:'對王降防',buff:'弓手額外爆擊',price:'價格',other:'其他效果',level:'技能等級',attr:'屬性抗性',craft:'製作速度',gather:'採集速度',fatigue:'最大疲勞度',reduce:'受到傷害減少',petD:'萌獸傷害',petS:'萌獸攻速',mana:'MP 消耗減少',regen:'定時回復',reflect:'反射',abnormal:'異常狀態'};
+const K={mw:'楓葉祝福配點加成',shortStatus:'異常持續時間減少',buffDuration:'增益持續時間',kb:'擊退率',defense:'防禦力',normalDmg:'一般怪物傷害',atk:'攻擊加成',crit:'爆擊率',lo:'最小爆傷',hi:'最大爆傷',dmg:'總傷害',boss:'BOSS 傷害',ied:'無視防禦',pad:'物理攻擊',mad:'魔法攻擊',pRate:'物攻加成',mRate:'魔攻加成',str:'力量',dex:'敏捷',int:'智力',luk:'幸運',all:'全屬性',strP:'力量加成',dexP:'敏捷加成',intP:'智力加成',lukP:'幸運加成',allP:'全屬性加成',both:'雙爆傷',final:'最終傷害',hp:'HP',mp:'MP',hpP:'HP 加成',mpP:'MP 加成',accP:'命中加成',evaP:'迴避加成',pddP:'物防加成',mddP:'魔防加成',res:'異常耐性',exp:'經驗值',meso:'楓幣',drop:'掉落率',stance:'格擋',pdd:'物防',mdd:'魔防',acc:'命中',eva:'迴避',move:'移速',jump:'跳躍',cool:'冷卻減少',def:'王防禦率',debuff:'對王降防',buff:'弓手額外爆擊',price:'價格',other:'其他效果',level:'技能等級',attr:'屬性抗性',craft:'製作速度',gather:'採集速度',fatigue:'最大疲勞度',reduce:'受到傷害減少',petD:'萌獸傷害',petS:'萌獸攻速',mana:'MP 消耗減少',recovery:'HP 恢復效率',invuln:'受擊後無敵時間',regen:'定時回復',reflect:'反射',abnormal:'異常狀態'};
 const keys=['atk','crit','lo','hi','dmg','boss','ied'];
 const short={...K,atk:'攻擊',crit:'爆率',pRate:'物攻',mRate:'魔攻',dmg:'總傷',boss:'B傷',ied:'無視',pad:'物攻',mad:'魔攻'};
 const fixed=['pad','mad','str','dex','int','luk','all','hp','mp','pdd','mdd','acc','eva','move','jump','level','regen','defense','fatigue'];
-const unit=k=>fixed.includes(k)?'':['cool','shortStatus'].includes(k)?'秒':k==='price'?'億':'%';
+const unit=k=>fixed.includes(k)?'':['cool','shortStatus','invuln'].includes(k)?'秒':k==='price'?'億':'%';
 const label=k=>K[k]+(unit(k)==='%'?' %':'');
 const labelLine=(k,v)=>k==='shortStatus'?'異常狀態持續時間 '+(v<0?'+':'−')+fmt(Math.abs(v))+'秒':short[k]+' '+(v>0?'+':'')+fmt(v)+unit(k);
 const infoStats=x=>Object.entries(x||{}).filter(([k,v])=>K[k]&&v&&k!=='price').map(([k,v])=>labelLine(k,v)).join('、');
@@ -1560,6 +1560,7 @@ function valid(d){
     stats(g.base);test(Object.keys(g.base).every(k=>Object.hasOwn(K,k)))
     if(g.actual!=null){stats(g.actual);test(Object.keys(g.actual).every(k=>Object.hasOwn(K,k)))}
     lines(g.main);lines(g.extra);lines(g.mores)
+    if(g.ocrNotes!=null)test(Array.isArray(g.ocrNotes)&&g.ocrNotes.length<=6&&g.ocrNotes.every(x=>typeof x==='string'&&x.length<=180))
     test(g.main.length===3&&g.extra.length===3&&Array.isArray(g.scrolls)&&g.scrolls.length<150&&g.scrolls.every(r=>Number.isInteger(r.index)&&scrolls[r.index]&&isN(r.paid)&&isN(r.count)&&Number.isInteger(r.count)&&r.count<=999))
     collapseExtras(g)
     const row=G.get(g.id)
@@ -2364,7 +2365,7 @@ function warnings(r){
 }
 
 
-const gearExtraKeys=['pRate','mRate','crit','lo','hi','both','boss','dmg','ied','allP','strP','dexP','intP','lukP','hpP','mpP','stance','res','exp','meso','drop','kb'];
+const gearExtraKeys=['pRate','mRate','crit','lo','hi','both','boss','dmg','ied','allP','strP','dexP','intP','lukP','hpP','mpP','accP','evaP','pddP','mddP','stance','res','attr','shortStatus','invuln','recovery','mana','exp','meso','drop','kb'];
 function sourceOf(a){return a[2]||db.bases?.[a[0]]?'已填數值':'待補數值'}
 function defaultsFor(a){return db.bases?.[a[0]]||a[2]?.[0]||null}
 function metaOf(a){
@@ -2521,7 +2522,7 @@ function baseCommand(cmd){
 
 
 const equipBaseKeys=['str','dex','int','luk','pad','mad','all','hp','mp','pdd','mdd','acc','eva','move','jump']
-const gearOpts=['pRate','mRate','boss','ied','dmg','crit','lo','hi','strP','dexP','intP','lukP','allP','pad','mad','str','dex','int','luk','all','hpP','mpP','hp','mp','cool','level','res','stance','acc','eva','pdd','mdd','other']
+const gearOpts=['pRate','mRate','boss','ied','dmg','crit','lo','hi','strP','dexP','intP','lukP','allP','pad','mad','str','dex','int','luk','all','hpP','mpP','accP','evaP','pddP','mddP','hp','mp','cool','shortStatus','invuln','recovery','mana','level','res','attr','stance','acc','eva','pdd','mdd','other']
 const boostKeys=['atk','pRate','mRate','pad','mad','boss','ied','dmg','crit','lo','hi','both','final','str','dex','int','luk','strP','dexP','intP','lukP','all','allP','hpP','mpP','exp','drop','meso','res','stance','cool','other']
 function lineEditor(arr,path,choices,baseName='',canRemove=false){
  return arr.map(([k,v],i)=>div('dfield'+(canRemove?' canRemove':''),'<span>'+(canRemove?i+1:'第 '+(i+1)+' 排')+'</span>'+
@@ -2766,6 +2767,7 @@ function gearModal(slot,expanded=false){
  '<div id="gearPreview"></div><div id="gearFaults"></div>'+
  gearNumbers(g,a)+
  '<div id="itemLines">'+potentialSection(g,expanded)+'</div>'+
+ (g.ocrNotes?.length?div('caution',secName('截圖中的特殊效果')+g.ocrNotes.map(x=>note(esc(x))).join('')+note('這些詞條保留原文，尚未折算為打王傷害。')):'')+
  (fromBag?div('bottom bagEditBottom','<div id="bagTrial" aria-live="polite"></div>'+B('bagBack','回到背包','box','btn')+B('wearItem','穿上這件','ok','btn primary',bagKey)):div('bottom',B('removeGear','卸下','minus','textbtn danger',slot)+B('done','完成','ok','btn primary'))),true)
  liveGear()
 }
@@ -3812,6 +3814,7 @@ async function startApp(){
 startApp()
 
 </script>
+<script src="./ocr/potential-values.js"></script>
 <script src="./ocr/parse.js"></script>
 <script src="./ocr/ui.js"></script>
 </body>

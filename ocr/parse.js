@@ -2,15 +2,26 @@
  'use strict';
  const clean=s=>String(s||'').normalize('NFKC').replace(/[\s·‧。|*「」『』【】［］]/g,'').replace(/[：；]/g,':');
  const nameKey=s=>clean(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/\+\d+$/,'');
- const percentKeys={pad:'pRate',mad:'mRate',str:'strP',dex:'dexP',int:'intP',luk:'lukP',all:'allP',hp:'hpP',mp:'mpP'};
+ const allowedBySection=root.MaplePotentialValues||
+  (typeof module!=='undefined'&&module.exports?require('./potential-values.js'):{});
+ const percentKeys={pad:'pRate',mad:'mRate',str:'strP',dex:'dexP',int:'intP',luk:'lukP',all:'allP',hp:'hpP',mp:'mpP',acc:'accP',eva:'evaP',pdd:'pddP',mdd:'mddP'};
  const validPercent=new Set([1,2,3,4,5,6,7,8,9,10,12,15,18,20,21,24,30,35,40]);
  const percentLimits={strP:18,dexP:18,intP:18,lukP:18,allP:12,hpP:30,mpP:30,pRate:30,mRate:30};
  const rules=[
   ['ied',/無視.{0,7}防[禦御]率|無視防[禦御]/i],
-  ['boss',/BOSS.{0,4}攻[擊幸].{0,3}傷害|BOSS傷害|首領傷害/i],
+  ['boss',/BOSS.{0,4}攻[擊幸].{0,3}傷害|攻[擊幸]BOSS時?傷害|BOSS傷害|首領傷害/i],
+  ['dmg',/總傷害|总伤害/i],
   ['hi',/[暴爆]擊.{0,2}最大傷害|最大[暴爆]傷/i],
   ['lo',/[暴爆]擊.{0,2}最小傷害|最小[暴爆]傷/i],
   ['crit',/[暴爆]擊(機率|率)/i],
+  ['cool',/所有技能.{0,4}冷卻時間/i],
+  ['level',/所有技能等級|全部技能等級/i],
+  ['shortStatus',/所有狀態異常.{0,4}持續時間/i],
+  ['invuln',/遭受?攻擊後無敵時間/i],
+  ['mana',/所有技能.{0,3}MP消耗/i],
+  ['recovery',/HP恢復道具.{0,12}(?:效率|技能率)/i],
+  ['attr',/所有屬性耐性|全屬性耐性/i],
+  ['res',/狀態.{0,4}耐性/i],
   ['all',/全屬性|所有屬性/i],
   ['pad',/物理[攻功]擊力|物理[攻功]擊|(?<!魔法)[攻功]擊力/i],
   ['mad',/魔法[攻功]擊力|魔法[攻功]擊|魔力/i],
@@ -27,9 +38,10 @@
   ['int',/[I|l]NT|智力/i],
   ['luk',/LUK|幸運/i]
  ];
- function guessedPercent(digits,max=40){
+ function guessedPercent(digits,allowed,max=40){
+  const valid=allowed?new Set(allowed):validPercent;
   let n=Number(digits);
-  if(validPercent.has(n)&&n<=max)return {value:n,uncertain:false};
+  if(valid.has(n)&&n<=max)return {value:n,uncertain:false};
   let queue=[digits],seen=new Set(queue);
   for(let i=0;i<queue.length&&i<30;i++){
    const v=queue[i],next=[];
@@ -39,7 +51,7 @@
    if(v.endsWith('996'))next.push(v.slice(0,-3)+'9');
    for(const candidate of next){
     if(!candidate||seen.has(candidate))continue;
-    if(validPercent.has(Number(candidate))&&Number(candidate)<=max)return {value:Number(candidate),uncertain:true};
+    if(valid.has(Number(candidate))&&Number(candidate)<=max)return {value:Number(candidate),uncertain:true};
     seen.add(candidate);queue.push(candidate);
    }
   }
@@ -49,32 +61,42 @@
   const raw=clean(String(line).replace(/\|NT/gi,'INT')).replace(/DUEX/gi,'DEX')
    .replace(/防折/g,'防禦').replace(/族擊力/g,'攻擊力'),
    hit=rules.find(([,re])=>re.test(raw));
-  if(!hit||/^(?:REQ|PER|PREQ|RER|BEQ|RER)/i.test(raw))return null;
-  const plus=raw.match(/(?:[:=]\+?|\+)(\d{1,8}(?:\.\d+)?)(%?)/)||
+  if(/^(?:REQ|PER|PREQ|RER|BEQ|RER)/i.test(raw))return null;
+  if(!hit){
+   if(section!=='base'&&/(?:遭受攻擊時|被攻擊時|攻擊時.{0,5}機率.{0,8}恢復|攻擊時\d+%機率|殺死怪物時|每4秒鐘|反彈所遭到)/i.test(raw))
+    return {key:'other',value:0,base:null,raw:line.trim(),uncertain:true,unmodeled:true};
+   return null;
+  }
+  const plus=raw.match(/(?:[:=][+\-]?|[+\-])(\d{1,8}(?:\.\d+)?)(%?)/)||
    (['ied','crit','boss','hi','lo'].includes(hit[0])?raw.match(/(?:率|傷害)(\d{1,8})(%?)/):null);
   if(!plus)return null;
   let key=hit[0],value=Number(plus[1]),uncertain=false;
+  let inferred=false;
   if(section==='base'&&['move','jump'].includes(key)&&value>30){
    const spaced=String(line).match(/\+\s*(\d{1,2})\s+\d\b/);
    if(spaced&&Number(spaced[1])<=30){value=Number(spaced[1]);uncertain=true;}
   }
   const tail=raw.slice(plus.index+plus[0].length);
-  const maybePercent=!!plus[2]||/(?:96|06)$/.test(plus[1])&&section!=='base'||
+  const flatAllowed=allowedBySection[section]?.[key];
+  const maybePercent=!!plus[2]||/(?:96|06)$/.test(plus[1])&&section!=='base'&&!flatAllowed?.includes(value)||
    section==='base'&&['hp','mp'].includes(key)&&/96$/.test(plus[1]);
   if(maybePercent){
-   const result=guessedPercent(plus[1],percentLimits[percentKeys[key]]||40);
+   const target=percentKeys[key]||key;
+   const result=guessedPercent(plus[1],allowedBySection[section]?.[target],percentLimits[target]||40);
    if(!result)return null;
-   value=result.value;uncertain=result.uncertain;
+   value=result.value;uncertain=result.uncertain;inferred=result.uncertain;
    if(percentKeys[key])key=percentKeys[key];
-  }else if(section!=='base'&&percentKeys[key]&&!['hp','mp'].includes(key)&&(
+  }else if(section!=='base'&&percentKeys[key]&&!flatAllowed?.includes(value)&&(
    value>100||/^[2-9]9$/.test(plus[1])||/^[2-9]0$/.test(plus[1]))){
-   const result=guessedPercent(plus[1],percentLimits[percentKeys[key]]||40);if(result){key=percentKeys[key];value=result.value;uncertain=true;}
+   const target=percentKeys[key],result=guessedPercent(plus[1],allowedBySection[section]?.[target],percentLimits[target]||40);
+   if(result){key=target;value=result.value;uncertain=true;inferred=true;}
   }
   if(section==='base'&&value>10000000)return null;
   if(section!=='base'&&value>500)return null;
   const bracket=tail.match(/^[（(](\d+)\s*([+\-])\s*(\d+)/);
   if(section==='base'&&bracket&&Math.abs(value-(Number(bracket[1])+(bracket[2]==='+'?1:-1)*Number(bracket[3])))>0.01)uncertain=true;
-  return {key,value,base:bracket?Number(bracket[1]):null,raw:line.trim(),uncertain};
+  if(section!=='base'&&allowedBySection[section]?.[key]&&!allowedBySection[section][key].includes(value))uncertain=true;
+  return {key,value,base:bracket?Number(bracket[1]):null,raw:line.trim(),uncertain,inferred};
  }
  const extraTitle=line=>/附.{0,5}加/.test(clean(line))&&/[潛潜湯能屬属]/.test(clean(line));
  const mainTitle=line=>/[潛潜洪灌湯].{0,3}能.{0,3}[屬属性]|[潛潜]能/.test(clean(line));
@@ -104,9 +126,9 @@
    else if(group==='extra'&&extra.length<3)extra.push(value);
   }
   if(!marked&&main.length===3&&extra.length===0){
-   const values=potentialLines.map(line=>stat(line,'extra')).filter(Boolean);
-   if(values.length>=5&&values.length<=6){
-    extra.push(...values.slice(3,6).map(v=>({...v,uncertain:true})));
+   const linesWithValues=potentialLines.filter(line=>stat(line,'main')||stat(line,'extra'));
+   if(linesWithValues.length>=5&&linesWithValues.length<=6){
+    extra.push(...linesWithValues.slice(3,6).map(line=>stat(line,'extra')).filter(Boolean).map(v=>({...v,uncertain:true})));
    }
   }
   return {base,main,extra,extraHeader:marked,title:lines.slice(0,10).filter(x=>!/(?:REQ|PREQ|BEQ|RER|ITEM|無法交易|无法交易|[（(](?:傳說|罕見)道具)/i.test(clean(x))),raw:{base:baseText,potential:potentialText}};
@@ -119,12 +141,20 @@
    return result;
   }
   for(const group of ['main','extra']){
+   if(group==='extra'&&!primary.extraHeader&&detail.extraHeader&&detail.extra.length>primary.extra.length){
+    result.extra=detail.extra;continue;
+   }
    result[group]=Array.from({length:Math.max(primary[group].length,detail[group].length)},(_,i)=>{
     const a=primary[group][i],b=detail[group][i];
     if(!a)return b;
     if(!b)return a;
     if(a.key!==b.key)return a;
-    if(a.value===b.value)return {...(a.uncertain&&!b.uncertain?b:a),uncertain:a.uncertain&&b.uncertain};
+    if(a.value===b.value){
+     const confirmed=allowedBySection[group]?.[a.key]?.includes(a.value)&&a.inferred&&b.inferred&&
+      /^\d{1,2}9$/.test((a.raw.match(/\+\s*(\d+)/)||[])[1]||'')&&
+      /^\d{1,2}9$/.test((b.raw.match(/\+\s*(\d+)/)||[])[1]||'');
+     return {...(a.uncertain&&!b.uncertain?b:a),uncertain:confirmed?false:a.uncertain&&b.uncertain};
+    }
     if(a.uncertain!==b.uncertain)return a.uncertain?b:a;
     const digits=x=>(x.raw.match(/\+\s*(\d+)/)||[])[1]||'';
     return digits(b).length<digits(a).length?b:a;
