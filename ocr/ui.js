@@ -8,6 +8,15 @@
  const safeValue=v=>Number.isFinite(v)?String(v):'';
  const candidateRow=(a,i)=>gearName(a)+'　'+metaOf(a)+(i?' · 同名第 '+(i+1)+' 款':'')+
   (canWear(current(),a,state.slot||slotFor(a[0]))?'':' · 目前職業無法穿戴');
+ const rankMatches=(rows,parsed)=>rows.map(row=>{
+  const base=G.get(row.id)?.[2]?.[0]||{};
+  let score=row.score;
+  for(const found of parsed.base||[]){
+   if(found.base==null||!Object.hasOwn(base,found.key))continue;
+   score+=found.base===Number(base[found.key])?-.08:1.6;
+  }
+  return {...row,score};
+ }).sort((a,b)=>a.score-b.score||a.name.length-b.name.length);
  function loadEngine(){
   if(window.Tesseract)return Promise.resolve(window.Tesseract);
   if(loader)return loader;
@@ -18,9 +27,67 @@
   return loader;
  }
  function imageSize(src){return new Promise((resolve,reject)=>{
-  const image=new Image();image.onload=()=>resolve([image.naturalWidth,image.naturalHeight]);image.onerror=()=>reject(new Error('無法讀取圖片'));image.src=src;
+  const image=new Image();image.onload=()=>resolve([image.naturalWidth,image.naturalHeight,image]);image.onerror=()=>reject(new Error('無法讀取圖片'));image.src=src;
  })}
  function progress(message){const el=document.getElementById('ocrStatus');if(el)el.textContent=message}
+ function headingBands(image,panelLeft,panelWidth){
+  try{
+  const width=image.naturalWidth,height=image.naturalHeight;
+  const scale=Math.min(1,Math.sqrt(2400000/(width*height)));
+  const canvas=document.createElement('canvas');canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return [];
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const x0=Math.max(0,Math.round((panelLeft+50)*scale));
+  const x1=Math.min(canvas.width,Math.round((panelLeft+Math.min(270,panelWidth-20))*scale));
+  if(x1-x0<80*scale)return [];
+  const start=panelLeft?Math.round(35*scale):Math.round(height*.46*scale),end=canvas.height-Math.round(25*scale);
+  const threshold=Math.max(12,Math.round((x1-x0)*.12)),rows=[];
+  for(let y=start;y<end;y++){
+   let count=0;
+   for(let x=x0;x<x1;x++){
+    const at=4*(y*canvas.width+x),r=pixels[at],g=pixels[at+1],b=pixels[at+2];
+    if(g>145&&g>r*1.22&&g>b*1.1||r>155&&g>105&&b<125&&r>b*1.6||
+       b>155&&b>r*1.3&&b>g*1.12||r>135&&b>135&&g<135&&r>g*1.4&&b>g*1.4)count++;
+   }
+   if(count>=threshold)rows.push(y);
+  }
+  const groups=[];
+  for(const y of rows){
+   const last=groups.at(-1);
+   if(!last||y-last[1]>Math.max(2,Math.round(2*scale)))groups.push([y,y]);
+   else last[1]=y;
+  }
+  return groups.filter(([a,b])=>b-a>=Math.max(7,Math.round(9*scale)))
+   .map(([a])=>Math.round(a/scale)).filter(y=>y>0&&y<height);
+  }catch{return []}
+ }
+ function coloredTitle(image,rect){
+  try{
+   const canvas=document.createElement('canvas');canvas.width=rect.width;canvas.height=rect.height;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return '';
+   ctx.drawImage(image,rect.left,rect.top,rect.width,rect.height,0,0,rect.width,rect.height);
+   const frame=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=frame.data;
+   for(let i=0;i<pixels.length;i+=4){
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    const keep=minColor(r,g,b)>=145&&maxColor(r,g,b)-minColor(r,g,b)<=95||
+     g>145&&g>r*1.2&&g>b*1.1||r>155&&g>75&&b<135&&r>b*1.45||
+     b>155&&b>r*1.25&&b>g*1.1||r>130&&b>130&&g<145&&r>g*1.35&&b>g*1.35;
+    pixels[i]=pixels[i+1]=pixels[i+2]=keep?0:255;pixels[i+3]=255;
+   }
+   ctx.putImageData(frame,0,0);return canvas.toDataURL('image/png');
+  }catch{return ''}
+ }
+ const minColor=(r,g,b)=>Math.min(r,g,b),maxColor=(r,g,b)=>Math.max(r,g,b);
+ function preferRegion(current,observed){
+  if(observed.length<2)return current;
+  if(!current.length)return observed;
+  return Array.from({length:Math.max(current.length,observed.length)},(_,i)=>{
+   const a=current[i],b=observed[i];if(!a)return b;if(!b)return a;
+   if(a.key===b.key&&a.value===b.value)return {...(a.uncertain&&!b.uncertain?b:a),uncertain:a.uncertain&&b.uncertain};
+   return a.uncertain&&!b.uncertain?b:a;
+  }).filter(Boolean).slice(0,3);
+ }
  async function recognize(file){
   if(!file.type.startsWith('image/'))throw new Error('請選 PNG、JPG 或 WebP 截圖');
   if(file.size>20*1024*1024)throw new Error('圖片超過 20 MB，請先裁切裝備視窗');
@@ -30,7 +97,7 @@
   modalAction='ocrLoading';modal('從截圖新增裝備','<div class="ocrLoading"><img alt="待辨識的裝備截圖" src="'+state.image+'"><p id="ocrStatus" role="status">正在讀取圖片…</p></div>'+div('bottom',B('ocrBack','返回裝備庫','back','btn')),true);
   let worker;
   try{
-   const [width,height]=await imageSize(state.image);
+   const [width,height,image]=await imageSize(state.image);
    if(width<180||height<200)throw new Error('圖片太小，請上傳包含完整裝備視窗的截圖');
    progress('首次使用需載入文字辨識資料，請稍候…');
    const engine=await loadEngine();
@@ -58,27 +125,58 @@
     return 2*(parsed.main.length+parsed.extra.length)+Math.min(parsed.base.length,8)*.25-Math.min(name,9);
    };
    const cut=width>1100?Math.min(880,Math.floor(width*.67)):width;
-   let parsed=await readLayout(cut);
+   let parsed=await readLayout(cut),activeCut=cut;
    const firstName=MapleOcrParser.matchNames(parsed.title,allCatalogue(),1)[0];
    if(cut<width&&((firstName?.score??9)>2||parsed.main.length+parsed.extra.length<5)){
     progress('正在分開並排的裝備視窗…');
     const alternate=await readLayout(Math.floor(width/2));
-    if(quality(alternate)>quality(parsed))parsed=alternate;
+    if(quality(alternate)>quality(parsed)){parsed=alternate;activeCut=Math.floor(width/2);}
    }
-   if((MapleOcrParser.matchNames(parsed.title,allCatalogue(),1)[0]?.score??9)>1){
+   if((MapleOcrParser.matchNames(parsed.title,allCatalogue(),1)[0]?.score??9)>0){
     progress('正在單獨辨識裝備名稱…');
     const side=width>1100?Math.floor(width/2):width;
-    const nameText=(await worker.recognize(file,{rectangle:{left:30,top:25,width:side-50,height:Math.min(150,height-25)}})).data.text;
+    const titleRect={left:30,top:25,width:side-50,height:Math.min(150,height-25)};
+    const nameText=(await worker.recognize(file,{rectangle:titleRect})).data.text;
     if(token!==epoch)throw Error('已取消');
-    const title=MapleOcrParser.parse(nameText).title;
-    const focused=MapleOcrParser.matchNames(title,allCatalogue(),1)[0];
+    let title=MapleOcrParser.parse(nameText).title;
+    let focused=MapleOcrParser.matchNames(title,allCatalogue(),1)[0];
+    if((focused?.score??9)>0){
+     const mask=coloredTitle(image,titleRect);
+     if(mask){
+      const colorText=(await worker.recognize(mask)).data.text;
+      if(token!==epoch)throw Error('已取消');
+      const colorTitle=MapleOcrParser.parse(colorText).title;
+      const colorMatch=MapleOcrParser.matchNames(colorTitle,allCatalogue(),1)[0];
+      if(colorMatch&&colorMatch.score<(focused?.score??9)){title=colorTitle;focused=colorMatch;}
+     }
+    }
     const previous=MapleOcrParser.matchNames(parsed.title,allCatalogue(),1)[0];
     if(focused&&(focused.score<(previous?.score??9)))parsed.title=title;
    }
+   const panelLeft=activeCut<width?activeCut:0;
+   const bands=headingBands(image,panelLeft,width-panelLeft);
+   if(bands.length>=2&&bands[1]-bands[0]>=60){
+    progress('正在依潛能標題顏色核對分組…');
+    const inset=Math.min(30,Math.floor((width-panelLeft)/12)),left=panelLeft+inset,areaWidth=width-panelLeft-inset*2;
+    const readBand=async (start,end)=>{
+     const top=Math.max(0,start-12),bottom=Math.min(height,end-12);
+     return (await worker.recognize(file,{rectangle:{left,top,width:areaWidth,height:Math.max(50,bottom-top)}})).data.text;
+    };
+    const mainText=await readBand(bands[0],bands[1]);
+    const extraEnd=bands[2]&&bands[2]-bands[1]>=95?bands[2]:height+12;
+    const extraText=await readBand(bands[1],extraEnd);
+    if(token!==epoch)throw Error('已取消');
+    const mainRows=MapleOcrParser.parseGroup(mainText,'main'),extraRows=MapleOcrParser.parseGroup(extraText,'extra');
+    if(mainRows.length>=2&&extraRows.length>=2){
+     parsed.main=preferRegion(parsed.main,mainRows);
+     parsed.extra=preferRegion(parsed.extra,extraRows);
+     parsed.raw.potential+='\n\n--- 標題分區 ---\n'+mainText+'\n\n'+extraText;
+    }
+   }
    state.parsed=parsed;
-   const allMatches=MapleOcrParser.matchNames(parsed.title,allCatalogue(),12);
-   const ownMatches=MapleOcrParser.matchNames(parsed.title,catalogue(),12);
-   if((ownMatches[0]?.score??9)>2&&(allMatches[0]?.score??9)<=2)state.allJobs=true;
+   const allMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,allCatalogue(),12),parsed);
+   const ownMatches=rankMatches(MapleOcrParser.matchNames(parsed.title,catalogue(),12),parsed);
+   if((allMatches[0]?.score??9)<=1.5&&(allMatches[0]?.score??9)+.2<(ownMatches[0]?.score??9))state.allJobs=true;
    state.candidates=state.allJobs?allMatches:ownMatches;
    state.chosen=state.candidates[0]?.score<=1?state.candidates[0].id:null;
    modalAction='ocrPreview';render();
@@ -168,8 +266,8 @@
  function searchName(q){
   if(!state)return;
   const key=MapleOcrParser.nameKey(normal(q));
-  const candidates=key?MapleOcrParser.searchNames(q,catalogue(),40,normal):
-   MapleOcrParser.matchNames(state.parsed.title,catalogue(),12);
+  const candidates=rankMatches(key?MapleOcrParser.searchNames(q,catalogue(),40,normal):
+   MapleOcrParser.matchNames(state.parsed.title,catalogue(),12),state.parsed);
   if(key)state.chosen=null;
   else if(state.chosen&&!candidates.some(row=>row.id===state.chosen))state.chosen=null;
   renderChoices(candidates);updateBase();

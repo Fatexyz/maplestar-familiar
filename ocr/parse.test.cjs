@@ -32,3 +32,11 @@ test('多參數觸發效果保留原文，不算成單一傷害屬性',()=>{
  assert.equal(result.unmodeled,true);
  assert.equal(result.raw,'攻擊時3%機率恢復53 HP');
 });
+
+test('附加潛能標題被誤讀時不覆蓋主潛能三排',()=>{
+ const full='諾斯凡雷恩手杖 (+8)\n武器分類：手杖\n攻擊力：+126 (110+16)\n可衝卷次數：0\n只潛能屬性\nBoss攻擊傷害：+30%\n迴避值：+49%\n物理攻擊力：+16\n貳失加潛能屬性\n物理攻擊力：+9%\n全屬性：+29%\n物理攻擊力：+69%';
+ const detail='潛能屬性\nBoss攻擊傷害：+30%\n迴避值：+9%\n物理攻擊力：+16\n貳失加潛能屬性\n物理攻擊力：+9%\n全屬性：+2%\n物理攻擊力：+6%';
+ const result=parser.merge(parser.parse(full),parser.parse(full,detail));
+ assert.deepEqual(result.main.map(x=>[x.key,x.value]),[['boss',30],['evaP',9],['pad',16]]);
+ assert.deepEqual(result.extra.map(x=>[x.key,x.value]),[['pRate',9],['allP',2],['pRate',6]]);
+});

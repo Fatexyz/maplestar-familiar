@@ -5,6 +5,7 @@
  const allowedBySection=root.MaplePotentialValues||
   (typeof module!=='undefined'&&module.exports?require('./potential-values.js'):{});
  const percentKeys={pad:'pRate',mad:'mRate',str:'strP',dex:'dexP',int:'intP',luk:'lukP',all:'allP',hp:'hpP',mp:'mpP',acc:'accP',eva:'evaP',pdd:'pddP',mdd:'mddP'};
+ const percentageOnly=new Set(['ied','boss','dmg','crit','hi','lo']);
  const validPercent=new Set([1,2,3,4,5,6,7,8,9,10,12,15,18,20,21,24,30,35,40]);
  const percentLimits={strP:18,dexP:18,intP:18,lukP:18,allP:12,hpP:30,mpP:30,pRate:30,mRate:30};
  const rules=[
@@ -81,6 +82,7 @@
   const tail=raw.slice(plus.index+plus[0].length);
   const flatAllowed=allowedBySection[section]?.[key];
   const maybePercent=!!plus[2]||/(?:96|06)$/.test(plus[1])&&section!=='base'&&!flatAllowed?.includes(value)||
+   section!=='base'&&percentageOnly.has(key)&&flatAllowed&&!flatAllowed.includes(value)||
    section==='base'&&['hp','mp'].includes(key)&&/96$/.test(plus[1]);
   if(maybePercent){
    const target=percentKeys[key]||key;
@@ -100,7 +102,7 @@
   if(section!=='base'&&allowedBySection[section]?.[key]&&!allowedBySection[section][key].includes(value))uncertain=true;
   return {key,value,base:bracket?Number(bracket[1]):null,raw:line.trim(),uncertain,inferred};
  }
- const extraTitle=line=>/附.{0,5}加/.test(clean(line))&&/[潛潜湯能屬属]/.test(clean(line));
+ const extraTitle=line=>/(?:附.{0,5}加|失.{0,2}加)/.test(clean(line))&&/[潛潜湯能屬属]/.test(clean(line));
  const mainTitle=line=>/[潛潜洪灌湯沈].{0,3}能.{0,3}[屬属性]|[潛潜]能/.test(clean(line));
  function titleLines(lines){
   return lines.slice(0,10).filter(line=>{
@@ -123,7 +125,7 @@
    const value=stat(line,'base');if(value&&!base.some(x=>x.key===value.key))base.push(value);
   }
   const more=potentialText?String(potentialText).split(/\r?\n/):potentialStart>=0?lines.slice(potentialStart+1):[];
-  const header=more.findIndex(x=>mainTitle(x)&&!extraTitle(x));
+  const header=potentialText?more.findIndex(x=>mainTitle(x)&&!extraTitle(x)):-1;
   const potentialLines=header>=0?more.slice(header+1):more;
   const main=[],extra=[];let group='main',marked=false;
   if(header<0&&potentialLines.map(line=>stat(line,'main')).filter(Boolean).length<3)
@@ -172,6 +174,18 @@
   result.mainHeader=primary.mainHeader||detail.mainHeader;
   return result;
  }
+ function parseGroup(text,group){
+  const lines=String(text||'').split(/\r?\n/).filter(Boolean);
+  const header=lines.findIndex(line=>(group==='extra'?extraTitle:mainTitle)(line));
+  const values=[];
+  for(const line of lines.slice(header>=0?header+1:0)){
+   if((group==='main'&&extraTitle(line))||(group==='extra'&&mainTitle(line)&&!extraTitle(line)))break;
+   const value=stat(line,group);
+   if(value)values.push(value);
+   if(values.length===3)break;
+  }
+  return values;
+ }
  function distance(a,b){
   const x=[...a],y=[...b],row=Array.from({length:y.length+1},(_,i)=>i);
   for(let i=1;i<=x.length;i++){
@@ -217,7 +231,7 @@
    return {id:row[0],name:row[1],score};
   }).filter(row=>Number.isFinite(row.score)).sort((a,b)=>a.score-b.score||a.name.length-b.name.length).slice(0,limit);
  }
- const api={parse,merge,stat,matchNames,searchNames,nameKey};
+ const api={parse,parseGroup,merge,stat,matchNames,searchNames,nameKey};
  root.MapleOcrParser=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
